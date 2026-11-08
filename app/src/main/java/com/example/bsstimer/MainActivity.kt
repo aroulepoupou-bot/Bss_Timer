@@ -270,14 +270,164 @@ class MainActivity : ComponentActivity() {
 
 
                     }
+                    "Pesticide in strawberry" ->{
+
+                            Column {
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text(
+                            text = "timer Pesticide in strawberry "
+
+
+                        )
+                        TimerItem("Pesticide in strawberry",3110400)
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Button(
+                                onClick = { menu = "swirled" },
+                                modifier = Modifier.align(Alignment.BottomEnd)
+                            ) {
+                                Text("swirled")
 
 
 
+
+                            }
+
+
+
+
+                        }
 
 
 
 
                     }
+
+
+
+
+                }
+                    "Heat treated in blue flower" ->{
+
+                            Column {
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text(
+                            text = "timer Heat treated in blue flower "
+
+
+                        )
+                        TimerItem("Heat treated in blue flower",3110400)
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Button(
+                                onClick = { menu = "swirled" },
+                                modifier = Modifier.align(Alignment.BottomEnd)
+                            ) {
+                                Text("swirled")
+
+
+
+
+                            }
+
+
+
+
+                        }
+
+
+
+
+                    }
+
+
+
+
+                }
+                    "Hydroponic in mushroom" ->{
+
+                            Column {
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = "timer Hydroponic in mushroom  "
+
+
+                        )
+                        TimerItem("Hydroponic in mushroom ",3110400)
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Button(
+                                onClick = { menu = "swirled" },
+                                modifier = Modifier.align(Alignment.BottomEnd)
+                            ) {
+                                Text("swirled")
+
+
+
+
+                            }
+
+
+
+
+                        }
+
+
+
+
+                    }
+
+
+
+
+                }
+                    "Petal in straw " ->{
+
+                            Column {
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text(
+                            text = "timer Petal in straw   "
+
+
+                        )
+                        TimerItem("Petal in straw  ",3110400)
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Button(
+                                onClick = { menu = "swirled" },
+                                modifier = Modifier.align(Alignment.BottomEnd)
+                            ) {
+                                Text("swirled")
+
+
+
+
+                            }
+
+
+
+
+                        }
+
+
+
+
+                    }
+
+
+
+
+                }
+
+
+
+
+
+
+
+
+
+
+
+
+
+            }
                 }
             }
         }

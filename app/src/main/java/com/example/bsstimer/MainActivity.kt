@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
 
                             }
                             Row {
-                                Button(onClick = { menu = "beesmas" }) { Text("beesmas (in maintenance)") }
+                                Button(onClick = { menu = "beesmas" }) { Text("beesmas ") }
                                 Button(onClick = { menu = "Puff/Mondo" }) { Text("Puff/Mondo (in maintenance)") }
 
                             }
@@ -1062,11 +1062,11 @@ class MainActivity : ComponentActivity() {
                             Row {
                                 Button(onClick = { menu = "Snow machine" }) {
                                     Text("Snow machine")
-
-                                    Button(onClick = { menu = "Snowbear summoner" }) {
-                                        Text("Snowbear summoner")
-                                    }
                                 }
+                                Button(onClick = { menu = "Snowbear summoner" }) {
+                                    Text("Snowbear summoner")
+                                    }
+
 
                             }
                             Row {

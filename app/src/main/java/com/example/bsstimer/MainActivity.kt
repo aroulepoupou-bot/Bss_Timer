@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                             )
                             Row {
                                 Button(onClick = { menu = "planter" }) { Text("planter") }
-                                Button(onClick = { menu = "dispenser" }) { Text("dispenser (in maintenance)") }
+                                Button(onClick = { menu = "dispenser" }) { Text("dispenser ") }
 
                             }
                             Row {

@@ -1,0 +1,262 @@
+package com.example.bsstimer
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.example.bsstimer.ui.theme.BssTimerTheme
+import kotlinx.coroutines.delay
+
+import android.provider.Settings
+import android.net.Uri
+
+
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            var menu by remember { mutableStateOf("menu") }
+            BssTimerTheme {
+                when (menu) {
+                    "planter" -> {
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = menu
+                            )
+
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Row {
+                                    Button(onClick = { menu = "swirled" }) {
+                                        Text("swirled")
+                                    }
+                                    Button(onClick = { menu = "caustic" }) {
+                                        Text("caustic")
+                                    }
+
+                                }
+                                Button(
+                                    onClick = { menu = "menu" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("menu")
+                                }
+                            }
+                        }
+
+
+                    }
+
+                    "menu" -> {
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = menu
+                            )
+                            Row {
+                                Button(onClick = { menu = "planter" }) { Text("planter") }
+                                Button(onClick = { menu = "dispenser" }) { Text("dispenser") }
+                                Button(onClick = { menu = "boss" }) { Text("boss") }
+                            }
+                            Row {
+                                Button(onClick = { menu = "beesmass" }) { Text("beesmass") }
+
+                            }
+                        }
+                    }
+
+                    "swirled" -> {
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = menu
+                            )
+
+
+                            Row {
+                                Button(onClick = { menu = "Plastic in coconut" }) {
+                                    Text("Plastic in coconut")
+                                }
+                                Button(onClick = { menu = "Candy in cactus" }) {
+                                    Text("Candy in cactus")
+                                }
+
+                            }
+                            Row {
+                                Button(onClick = { menu = "Red clay in sunflower" }) {
+                                    Text("Red clay in sunflower")
+                                }
+                                Button(onClick = { menu = "Blue clay in spider" }) {
+                                    Text("Blue clay in spider")
+                                }
+                            }
+
+
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "planter" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("planter")
+                                }
+                            }
+
+
+                        }
+
+                    }
+
+                    "Plastic in coconut" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer plastic in coconut"
+
+                            )
+                            TimerItem("Plastic in coconut",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "swirled" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("swirled")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                }
+            }
+        }
+    }
+        @Composable
+        fun TimerItem(nom: String, duree: Int) {
+            val permissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { estAutorise ->
+
+            }
+            val context = LocalContext.current
+            var estLance by remember { mutableStateOf(false) }
+            var message by remember { mutableStateOf("$nom pret") }
+            var finTimer by remember { mutableLongStateOf(0L) }
+
+
+
+
+
+            LaunchedEffect(estLance) {
+                if (estLance) {
+                    while (System.currentTimeMillis() < finTimer) {
+                        delay(1000L)
+                        val secondesRestantes = (finTimer - System.currentTimeMillis()) / 1000L
+                        val j = secondesRestantes / 86400
+                        val h = (secondesRestantes % 86400) / 3600
+                        val m = (secondesRestantes % 3600) / 60
+                        val s = secondesRestantes % 60
+
+
+                        message = "$j jours $h heures $m minutes $s secondes"
+                    }
+                    estLance = false
+                    message = "c'est fini"
+                }
+            }
+            Column {
+                Text(
+                    text = message,
+                    modifier = Modifier.padding(16.dp)
+
+                )
+                Button(onClick = {
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+                        if (!alarmManager.canScheduleExactAlarms()) {
+                            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                data = Uri.parse("package:${context.packageName}")
+                            }
+                            context.startActivity(intent)
+                            return@Button
+                        }
+                    }
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+
+                    finTimer = System.currentTimeMillis() + (duree * 1000L)
+                    estLance = true
+
+                    val intent = Intent(context, AlarmReceiver::class.java).apply {
+                        putExtra("NOM_TIMER", nom)
+                    }
+                    val pendingIntent = PendingIntent.getBroadcast(
+                        context,
+                        nom.hashCode(),
+                        intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+
+
+                    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                    try {
+                        alarmManager.setExactAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            finTimer,
+                            pendingIntent
+                        )
+                    } catch (e: SecurityException) {
+
+                        println("ERREUR ALARME : ${e.message}")
+
+                    }
+                }
+                ) {
+                    Text("Start $nom")
+                }
+
+            }
+        }
+
+}
+
+

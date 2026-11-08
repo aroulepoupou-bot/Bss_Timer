@@ -1,0 +1,8 @@
+ Box(modifier = Modifier.fillMaxSize()) {
+                                    Button(
+                                        onClick = { menu = "planter" },
+                                        modifier = Modifier.align(Alignment.BottomEnd)
+                                    ) {
+                                        Text("planter")
+                                    }
+                                }

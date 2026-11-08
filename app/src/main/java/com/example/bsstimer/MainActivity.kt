@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.bsstimer.ui.theme.BssTimerTheme
 import kotlinx.coroutines.delay
-
 import android.provider.Settings
 import android.net.Uri
 
@@ -119,6 +118,29 @@ class MainActivity : ComponentActivity() {
                                     Text("Blue clay in spider")
                                 }
                             }
+                            Row {
+                                Button(onClick = { menu = "Tacky in pumpking" }) {
+                                    Text("Tacky in pumpking")
+                                }
+                                Button(onClick = { menu = "Pesticide in strawberry" }) {
+                                    Text("Pesticide in strawberry")
+                                }
+                            }
+                            Row {
+                                Button(onClick = { menu = "Heat treated in blue flower" }) {
+                                    Text("Heat treated in blue flower")
+                                }
+                                Button(onClick = { menu = "Hydroponic in mushroom" }) {
+                                    Text("Hydroponic in mushroom")
+                                }
+                            }
+                            Row {
+                                Button(onClick = { menu = "Petal in straw" }) {
+                                    Text("Petal in straw")
+                                }
+
+                            }
+
 
 
                             Box(modifier = Modifier.fillMaxSize()) {
@@ -378,16 +400,16 @@ class MainActivity : ComponentActivity() {
 
 
                 }
-                    "Petal in straw " ->{
+                    "Petal in straw" ->{
 
                             Column {
                         Spacer(modifier = Modifier.height(20.dp))
                         Text(
-                            text = "timer Petal in straw   "
+                            text = "timer Petal in straw "
 
 
                         )
-                        TimerItem("Petal in straw  ",3110400)
+                        TimerItem("Petal in straw",3110400)
                         Box(modifier = Modifier.fillMaxSize()) {
                             Button(
                                 onClick = { menu = "swirled" },
@@ -432,96 +454,90 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-        @Composable
-        fun TimerItem(nom: String, duree: Int) {
-            val permissionLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.RequestPermission()
-            ) { estAutorise ->
+@Composable
+fun TimerItem(nom: String, duree: Int) {
+    val context = LocalContext.current
 
+
+    val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
+    val finSauvegardee = prefs.getLong("fin_$nom", 0L)
+
+
+    var finTimer by remember { mutableLongStateOf(finSauvegardee) }
+    var estLance by remember { mutableStateOf(finSauvegardee > System.currentTimeMillis()) }
+    var message by remember { mutableStateOf("$nom pret") }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { }
+
+    LaunchedEffect(estLance) {
+        if (estLance) {
+            while (System.currentTimeMillis() < finTimer) {
+                val secondesRestantes = (finTimer - System.currentTimeMillis()) / 1000L
+                val j = secondesRestantes / 86400
+                val h = (secondesRestantes % 86400) / 3600
+                val m = (secondesRestantes % 3600) / 60
+                val s = secondesRestantes % 60
+
+                message = "$j jours $h heures $m minutes $s secondes"
+                delay(1000L)
             }
-            val context = LocalContext.current
-            var estLance by remember { mutableStateOf(false) }
-            var message by remember { mutableStateOf("$nom pret") }
-            var finTimer by remember { mutableLongStateOf(0L) }
-
-
-
-
-
-            LaunchedEffect(estLance) {
-                if (estLance) {
-                    while (System.currentTimeMillis() < finTimer) {
-                        delay(1000L)
-                        val secondesRestantes = (finTimer - System.currentTimeMillis()) / 1000L
-                        val j = secondesRestantes / 86400
-                        val h = (secondesRestantes % 86400) / 3600
-                        val m = (secondesRestantes % 3600) / 60
-                        val s = secondesRestantes % 60
-
-
-                        message = "$j jours $h heures $m minutes $s secondes"
-                    }
-                    estLance = false
-                    message = "c'est fini"
-                }
-            }
-            Column {
-                Text(
-                    text = message,
-                    modifier = Modifier.padding(16.dp)
-
-                )
-                Button(onClick = {
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-
-                        if (!alarmManager.canScheduleExactAlarms()) {
-                            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                data = Uri.parse("package:${context.packageName}")
-                            }
-                            context.startActivity(intent)
-                            return@Button
-                        }
-                    }
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    }
-
-                    finTimer = System.currentTimeMillis() + (duree * 1000L)
-                    estLance = true
-
-                    val intent = Intent(context, AlarmReceiver::class.java).apply {
-                        putExtra("NOM_TIMER", nom)
-                    }
-                    val pendingIntent = PendingIntent.getBroadcast(
-                        context,
-                        nom.hashCode(),
-                        intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-
-
-                    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                    try {
-                        alarmManager.setExactAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            finTimer,
-                            pendingIntent
-                        )
-                    } catch (e: SecurityException) {
-
-                        println("ERREUR ALARME : ${e.message}")
-
-                    }
-                }
-                ) {
-                    Text("Start $nom")
-                }
-
-            }
+            estLance = false
+            message = "c'est fini"
         }
+    }
 
+    Column {
+        Text(
+            text = message,
+            modifier = Modifier.padding(16.dp)
+        )
+        Button(onClick = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                if (!alarmManager.canScheduleExactAlarms()) {
+                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                        data = Uri.parse("package:${context.packageName}")
+                    }
+                    context.startActivity(intent)
+                    return@Button
+                }
+            }
 
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
 
+            // 3. On calcule l'heure de fin et on L'ENREGISTRE dans le bloc-notes !
+            val tempsFin = System.currentTimeMillis() + (duree * 1000L)
+            prefs.edit().putLong("fin_$nom", tempsFin).apply()
+
+            finTimer = tempsFin
+            estLance = true
+
+            val intent = Intent(context, AlarmReceiver::class.java).apply {
+                putExtra("NOM_TIMER", nom)
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                nom.hashCode(),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    finTimer,
+                    pendingIntent
+                )
+            } catch (e: SecurityException) {
+                println("ERREUR ALARME : ${e.message}")
+            }
+        }) {
+            Text("Start $nom")
+        }
+    }
+}

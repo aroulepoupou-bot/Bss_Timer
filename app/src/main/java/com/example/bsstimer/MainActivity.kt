@@ -327,7 +327,7 @@ class MainActivity : ComponentActivity() {
 
 
 
-                }
+                    }
                     "Heat treated in blue flower" ->{
 
                             Column {
@@ -436,6 +436,280 @@ class MainActivity : ComponentActivity() {
 
 
                 }
+                    "caustic" -> {
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = menu
+                            )
+
+
+                            Row {
+                                Button(onClick = { menu = "Plastic in rose" }) {
+                                    Text("Plastic in rose")
+                                }
+                                Button(onClick = { menu = "Candy in mountain" }) {
+                                    Text("Candy in mountain")
+                                }
+
+                            }
+                            Row {
+                                Button(onClick = { menu = "Blue clay in clover" }) {
+                                    Text("Blue clay in clover")
+                                }
+                                Button(onClick = { menu = "Red clay in clover" }) {
+                                    Text("Red clay in clover")
+                                }
+                            }
+                            Row {
+                                Button(onClick = { menu = "Tacky in bamboo" }) {
+                                    Text("Tacky in bamboo")
+                                }
+                                Button(onClick = { menu = "Heat treated in coconut" }) {
+                                    Text("Heat treated in coconut")
+                                }
+                            }
+                            Row {
+                                Button(onClick = { menu = "Hydroponic in coconut" }) {
+                                    Text("Hydroponic in coconut")
+                                }
+                                Button(onClick = { menu = "Petal in dandelion" }) {
+                                    Text("Petal in dandelion")
+                                }
+                            }
+
+
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "planter" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("planter")
+                                }
+                            }
+
+
+                        }
+
+                    }
+                    "Plastic in rose" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer plastic in rose"
+
+                            )
+                            TimerItem("Plastic in rose",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "caustic" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("caustic")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Candy in mountain" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer candy in mountain"
+
+                            )
+                            TimerItem("candy in mountain",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "caustic" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("caustic")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Blue clay in clover" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer blue clay in clover"
+
+                            )
+                            TimerItem("blue clay in clover",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "caustic" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("caustic")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Red clay in clover" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Red clay in clover"
+
+                            )
+                            TimerItem("Red clay in clover",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "caustic" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("caustic")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Tacky in bamboo" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer tacky in bamboo"
+
+                            )
+                            TimerItem("Tacky in bamboo ",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "caustic" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("caustic")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Heat treated in coconut" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Heat treated in coconut"
+
+                            )
+                            TimerItem("Heat treated in coconut",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "caustic" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("caustic")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Hydroponic in coconut" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Hydroponic in coconut"
+
+                            )
+                            TimerItem("Hydroponic in coconut",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "caustic" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("caustic")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Petal in dandelion" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Petal in dandelion"
+
+                            )
+                            TimerItem("Petal in dandelion ",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "caustic" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("caustic")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+
+
 
 
 

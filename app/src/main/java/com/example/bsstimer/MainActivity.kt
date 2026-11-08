@@ -83,13 +83,15 @@ class MainActivity : ComponentActivity() {
                             )
                             Row {
                                 Button(onClick = { menu = "planter" }) { Text("planter") }
-                                Button(onClick = { menu = "dispenser" }) { Text("dispenser") }
-                                Button(onClick = { menu = "boss" }) { Text("boss") }
-                            }
-                            Row {
-                                Button(onClick = { menu = "beesmass" }) { Text("beesmass") }
+                                Button(onClick = { menu = "dispenser" }) { Text("dispenser (in maintenance)") }
 
                             }
+                            Row {
+                                Button(onClick = { menu = "beesmass" }) { Text("beesmass (in maintenance)") }
+                                Button(onClick = { menu = "Puff/Mondo" }) { Text("Puff/Mondo (in maintenance)") }
+
+                            }
+                            Row {Button(onClick = { menu = "boss" }) { Text("boss (in maintenance)") }}
                         }
                     }
 
@@ -708,6 +710,318 @@ class MainActivity : ComponentActivity() {
 
 
                     }
+                    "dispenser" -> {
+
+                            Column {
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text(
+                                    text = menu
+                                )
+
+
+                                Row {
+                                    Button(onClick = { menu = "Strawberry" }) {
+                                        Text("Strawberry")
+                                    }
+                                    Button(onClick = { menu = "Blueberry" }) {
+                                        Text("Blueberry")
+                                    }
+
+                                }
+                                Row {
+                                    Button(onClick = { menu = "Treat" }) {
+                                        Text("Treat")
+                                    }
+                                    Button(onClick = { menu = "Honey" }) {
+                                        Text("Honey")
+                                    }
+                                }
+                                Row {
+                                    Button(onClick = { menu = "Coconut" }) {
+                                        Text("Coconut")
+                                    }
+                                    Button(onClick = { menu = "Glue" }) {
+                                        Text("Glue")
+                                    }
+                                }
+                                Row {
+                                    Button(onClick = { menu = "Robo pass" }) {
+                                        Text("Robo pass")
+                                    }
+                                    Button(onClick = { menu = "Ant pass" }) {
+                                        Text("Ant pass")
+                                    }
+                                }
+                                Row {
+                                    Button(onClick = { menu = "Royal jelly" }) {
+                                        Text("Royal jelly")
+                                    }
+
+                                }
+
+
+
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    Button(
+                                        onClick = { menu = "menu" },
+                                        modifier = Modifier.align(Alignment.BottomEnd)
+                                    ) {
+                                        Text("menu")
+                                    }
+                                }
+
+
+                            }
+
+                        }
+                    "Strawberry" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Strawberry"
+
+                            )
+                            TimerItem("Strawberry",14400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Blueberry" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Blueberry"
+
+                            )
+                            TimerItem("Blueberry",14400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Treat" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Treat"
+
+                            )
+                            TimerItem("Treat",3600)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Honey" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Honey"
+
+                            )
+                            TimerItem("Honey",14400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Coconut" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Coconut"
+
+                            )
+                            TimerItem("Coconut",14400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Glue" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Glue"
+
+                            )
+                            TimerItem("Glue",79200)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Robo pass" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Robo pass"
+
+                            )
+                            TimerItem("Robo pass",79200)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Ant pass" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Ant pass"
+
+                            )
+                            TimerItem("Ant pass",7200)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Royal jelly" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Royal jelly"
+
+                            )
+                            TimerItem("Royal jelly",79200)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "dispenser" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("dispenser")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+
+
+
+
+
 
 
 

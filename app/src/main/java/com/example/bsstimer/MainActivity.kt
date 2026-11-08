@@ -162,6 +162,122 @@ class MainActivity : ComponentActivity() {
 
 
                     }
+                    "Candy in cactus" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer candy in cactus"
+
+                            )
+                            TimerItem("candy in cactus",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "swirled" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("swirled")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Red clay in sunflower" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Red clay in sunflower"
+
+                            )
+                            TimerItem("Red clay in sunflower",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "swirled" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("swirled")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Blue clay in spider" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer blue clay in spider"
+
+                            )
+                            TimerItem("blue clay in spider",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "swirled" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("swirled")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Tacky in pumpking" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer tacky in pumpking"
+
+                            )
+                            TimerItem("tacky in pumpking",3110400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "swirled" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("swirled")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+
+
+
+
+
+
+
+                    }
                 }
             }
         }
@@ -257,6 +373,5 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-}
 
 

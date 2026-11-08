@@ -6,3 +6,34 @@
                                         Text("planter")
                                     }
                                 }
+
+
+
+
+ "Plastic in coconut" -> {
+
+                         Column {
+                             Spacer(modifier = Modifier.height(20.dp))
+                             Text(
+                                 text = "timer plastic in coconut"
+
+                             )
+                             TimerItem("Plastic in coconut",3110400)
+                             Box(modifier = Modifier.fillMaxSize()) {
+                                 Button(
+                                     onClick = { menu = "swirled" },
+                                     modifier = Modifier.align(Alignment.BottomEnd)
+                                 ) {
+                                     Text("swirled")
+
+
+                                 }
+
+
+                             }
+
+
+                         }
+
+
+                     }

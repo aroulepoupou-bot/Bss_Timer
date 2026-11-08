@@ -1061,7 +1061,7 @@ class MainActivity : ComponentActivity() {
                             }
                             Row {
                                 Button(onClick = { menu = "Snow machine" }) {
-                                    Text("Snow m    achine")
+                                    Text("Snow machine")
 
                                     Button(onClick = { menu = "Snowbear summoner" }) {
                                         Text("Snowbear summoner")

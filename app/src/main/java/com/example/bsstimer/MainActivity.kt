@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
 
                             }
                             Row {
-                                Button(onClick = { menu = "beesmass" }) { Text("beesmass (in maintenance)") }
+                                Button(onClick = { menu = "beesmas" }) { Text("beesmas (in maintenance)") }
                                 Button(onClick = { menu = "Puff/Mondo" }) { Text("Puff/Mondo (in maintenance)") }
 
                             }
@@ -1017,7 +1017,387 @@ class MainActivity : ComponentActivity() {
 
 
                     }
+                    "beesmas" -> {
 
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = menu
+                            )
+
+
+                            Row {
+                                Button(onClick = { menu = "Beesmas feast" }) {
+                                    Text("Beesmas feast")
+                                }
+                                Button(onClick = { menu = "Honey wreath" }) {
+                                    Text("Honey wreath")
+                                }
+
+                            }
+                            Row {
+                                Button(onClick = { menu = "Honeyday candle" }) {
+                                    Text("Honeyday candle")
+                                }
+                                Button(onClick = { menu = "Onett lid art" }) {
+                                    Text("Onett lid art")
+                                }
+                            }
+                            Row {
+                                Button(onClick = { menu = "Robo party cake" }) {
+                                    Text("Robo party cake")
+                                }
+                                Button(onClick = { menu = "Samovar" }) {
+                                    Text("Samovar")
+                                }
+                            }
+                            Row {
+                                Button(onClick = { menu = "Gingerbread house" }) {
+                                    Text("Gingerbread house")
+                                }
+                                Button(onClick = { menu = "Gummy beacon" }) {
+                                    Text("Gummy beacon")
+                                }
+                            }
+                            Row {
+                                Button(onClick = { menu = "Snow machine" }) {
+                                    Text("Snow m    achine")
+
+                                    Button(onClick = { menu = "Snowbear summoner" }) {
+                                        Text("Snowbear summoner")
+                                    }
+                                }
+
+                            }
+                            Row {
+                                Button(onClick = { menu = "Stockings" }) {
+                                    Text("Stockings")
+                                }
+                            }
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "menu" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("menu")
+                                }
+                            }
+
+
+
+                        }
+                    }
+
+                        "Beesmas feast" -> {
+
+                            Column {
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Text(
+                                    text = "timer Beesmas feast"
+
+                                )
+                                TimerItem("Beesmas feast",5400)
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    Button(
+                                        onClick = { menu = "beesmas" },
+                                        modifier = Modifier.align(Alignment.BottomEnd)
+                                    ) {
+                                        Text("beesmas")
+
+
+                                    }
+
+
+                                }
+
+
+                            }
+
+
+                        }
+                    "Honey wreath" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Honey wreath"
+
+                            )
+                            TimerItem("Honey wreath",1800)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Honeyday candle" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Honeyday candle"
+
+                            )
+                            TimerItem("Honeyday candle",14400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Onett lid art" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Onett lid art"
+
+                            )
+                            TimerItem("Onett lid art",28800)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Robo party cake" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Robo party cake"
+
+                            )
+                            TimerItem("Robo party cake",10800)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Samovar" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Samovar"
+
+                            )
+                            TimerItem("Samovar",21600)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Gingerbread house" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Gingerbread house"
+
+                            )
+                            TimerItem("Gingerbread house",7200)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Gummy beacon" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Gummy beacon"
+
+                            )
+                            TimerItem("Gummy beacon",28800)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Snow machine" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Snow machine"
+
+                            )
+                            TimerItem("Snow machine",7200)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Snowbear summoner" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Snowbear summoner"
+
+                            )
+                            TimerItem("Snowbear summoner",5400)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+                    "Stockings" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "timer Stockings"
+
+                            )
+                            TimerItem("Stockings",3600)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                Button(
+                                    onClick = { menu = "beesmas" },
+                                    modifier = Modifier.align(Alignment.BottomEnd)
+                                ) {
+                                    Text("beesmas")
+
+
+                                }
+
+
+                            }
+
+
+                        }
+
+
+                    }
+
+
+
+
+
+
+
+
+
+
+
+
+                }
 
 
 
@@ -1041,7 +1421,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
+
 @Composable
 fun TimerItem(nom: String, duree: Int) {
     val context = LocalContext.current
@@ -1097,7 +1477,7 @@ fun TimerItem(nom: String, duree: Int) {
                 permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
 
-            // 3. On calcule l'heure de fin et on L'ENREGISTRE dans le bloc-notes !
+
             val tempsFin = System.currentTimeMillis() + (duree * 1000L)
             prefs.edit().putLong("fin_$nom", tempsFin).apply()
 

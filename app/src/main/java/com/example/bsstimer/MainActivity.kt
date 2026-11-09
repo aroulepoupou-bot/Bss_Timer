@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,11 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.example.bsstimer.ui.theme.BssTimerTheme
 import kotlinx.coroutines.delay
-import android.provider.Settings
-import android.net.Uri
-
+import androidx.core.content.edit
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.layout.width
 
 
 class MainActivity : ComponentActivity() {
@@ -44,6 +48,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             var menu by remember { mutableStateOf("menu") }
+            var reductionRespawn by remember { mutableStateOf("0") }
             BssTimerTheme {
                 when (menu) {
                     "planter" -> {
@@ -88,12 +93,43 @@ class MainActivity : ComponentActivity() {
                             }
                             Row {
                                 Button(onClick = { menu = "beesmas" }) { Text("beesmas ") }
-                                Button(onClick = { menu = "Puff/Mondo" }) { Text("Puff/Mondo (in maintenance)") }
+                                Button(onClick = {
+                                    menu = "Puff/Mondo"
+                                }) { Text("Puff/Mondo (in maintenance)") }
 
                             }
-                            Row {Button(onClick = { menu = "boss" }) { Text("boss (in maintenance)") }}
-                        }
+                            Row {
+                                Button(onClick = {
+                                    menu = "boss"
+                                }) { Text("boss (in maintenance)") }
+                            }
+
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = reductionRespawn,
+                                    onValueChange = { nouveauTexte ->
+                                        reductionRespawn = nouveauTexte
+                                    },
+                                    label = { Text("Respawn (%)") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.width(180.dp)
+                                )
+
+                                Spacer(modifier = Modifier.width(10.dp))
+
+                                Button(onClick = {
+
+                                }) {
+                                    Text("OK")
+                                }
+                            }
+                            }
                     }
+
 
                     "swirled" -> {
                         Column {
@@ -1385,6 +1421,46 @@ class MainActivity : ComponentActivity() {
 
 
                     }
+                    "boss" -> {
+
+                        Column {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = menu
+                            )
+
+
+                            Row {
+                                Button(onClick = { menu = "Coconut crab" }) {
+                                    Text("Coconut crab")
+                                }
+                                Button(onClick = { menu = "Tunnel bear" }) {
+                                    Text("Tunnel bear")
+                                }
+
+                            }
+                            Row {
+                                Button(onClick = { menu = "King beetle" }) {
+                                    Text("King beetle")
+                                }
+                                Button(onClick = { menu = "Commando chick" }) {
+                                    Text("Commando chick")
+                                }
+                            }
+                            Row {
+                                Button(onClick = { menu = "Stick" }) {
+                                    Text("Stick")
+                                }
+                                Button(onClick = { menu = "Snail" }) {
+                                    Text("Snail")
+                                }
+                            }
+
+
+
+                        }
+                    }
+
 
 
 
@@ -1466,7 +1542,7 @@ fun TimerItem(nom: String, duree: Int) {
                 val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                 if (!alarmManager.canScheduleExactAlarms()) {
                     val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                        data = Uri.parse("package:${context.packageName}")
+                        data = "package:${context.packageName}".toUri()
                     }
                     context.startActivity(intent)
                     return@Button
@@ -1479,7 +1555,7 @@ fun TimerItem(nom: String, duree: Int) {
 
 
             val tempsFin = System.currentTimeMillis() + (duree * 1000L)
-            prefs.edit().putLong("fin_$nom", tempsFin).apply()
+            prefs.edit {putLong("fin_$nom", tempsFin) }
 
             finTimer = tempsFin
             estLance = true
@@ -1507,5 +1583,12 @@ fun TimerItem(nom: String, duree: Int) {
         }) {
             Text("Start $nom")
         }
+        Button(
+            onClick = { estLance = false },
+
+        ) {
+            Text("stop the timer")
+        }
     }
-}
+    }
+

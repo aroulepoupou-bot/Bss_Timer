@@ -610,7 +610,7 @@ class MainActivity : ComponentActivity() {
                                 text = "timer tacky in bamboo"
 
                             )
-                            TimerItem("Tacky in bamboo ",3110400)
+                            TimerItem("Tacky in bamboo",3110400)
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Button(
                                     onClick = { menu = "caustic" },
@@ -691,7 +691,7 @@ class MainActivity : ComponentActivity() {
                                 text = "timer Petal in dandelion"
 
                             )
-                            TimerItem("Petal in dandelion ",3110400)
+                            TimerItem("Petal in dandelion",3110400)
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Button(
                                     onClick = { menu = "caustic" },
@@ -863,7 +863,7 @@ class MainActivity : ComponentActivity() {
                                 text = "timer Honey"
 
                             )
-                            TimerItem("Honey",14400)
+                            TimerItem("Honey",3600)
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Button(
                                     onClick = { menu = "dispenser" },

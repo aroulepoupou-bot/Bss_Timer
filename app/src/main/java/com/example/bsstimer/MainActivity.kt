@@ -40,6 +40,7 @@ import androidx.core.content.edit
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.width
+import kotlin.time.Duration.Companion.milliseconds
 
 
 class MainActivity : ComponentActivity() {
@@ -1525,7 +1526,7 @@ fun TimerItem(nom: String, duree: Int) {
                 val s = secondesRestantes % 60
 
                 message = "$j jours $h heures $m minutes $s secondes"
-                delay(1000L)
+                delay(1000L.milliseconds)
             }
             estLance = false
             message = "c'est fini"

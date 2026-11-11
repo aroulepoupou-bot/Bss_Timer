@@ -1,0 +1,20 @@
+# BSS Assistant - Roadmap & Remaining Ideas (Sorted from Simplest to Hardest)
+
+### 1. Idées Validées [À coder ensuite]
+1. 📱 **Le WidgLE et Écran d'Accueil / Épinglage de Minuteurs** [VALIDÉ]
+2. 🎯 **Le Calculateur de Craft (Gear Goals)** [VALIDÉ] (Recettes officielles vérifiées pour les Outils, Sacs, Ceintures, Masques, Bottes et Guards).
+3. 🐝 **Le Planificateur de Ruche Avancé (Hive Builder & Beequips)** [À coder ensuite] (Complexe : gestion de 50 abeilles, statuts Gifted, mutations et beequips).
+4. 🕯️ **L'Optimisateur de Wax pour Beequips (Beequip Wax Guide)** (Le plus complexe : logique algorithmique et stratégique pour le cirage des beequips).
+
+---
+
+### 2. Idées secondaires / À étudier
+1. 🗺️ **Le Guide des Champs et Nectars (Fields & Nectar Guide)** (Simple : affichage statique d'informations de référence).
+2. 💰 **Le Calculateur de Taux de Miel (Honey Rate / HPS Tracker)** (Intermédiaire : chronomètre et calculs mathématiques en temps réel).
+3. 📜 **Le Suivi des Quêtes d'Ours (Bear Quests Tracker)** (Complexe : base de données importante de quêtes à étapes multiples).
+
+---
+
+### 3. Idées faibles / Optionnelles
+1. ⛩️ **Le Guide des Dons du Sanctuaire du Vent (Wind Shrine Guide)** (Simple : tableau récapitulatif d'objets et de buffs).
+2. 🧮 **Le Convertisseur de Ressources (Material Converter)** (Avancé : arbre de calcul mathématique des fabrications de matériaux en chaîne).

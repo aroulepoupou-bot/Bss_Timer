@@ -1,0 +1,32 @@
+# BSS Assistant - Changelog
+
+## [3.1.0-beta] - Latest Updates
+- **Pinned Timers Navigation**: Tapping any pinned timer card on the Home dashboard now instantly navigates directly to that timer's screen.
+- **Endgame Planters Integration**: Added the 4 ultimate endgame planters (*Heat-Treated Planter*, *Hydroponic Planter*, *Petal Planter*, *Planter Of Plenty*) to the Gear Goals Craft Calculator with full tree-craft sub-ingredients.
+- **Weekly Planter**: Added weekly planter timer support (*Red clay in pine tree*, 7 days = 604,800s).
+- **Android Reboot Persistence**: Added `BootReceiver` and `RECEIVE_BOOT_COMPLETED` permission to automatically restore all active timers, Puff alerts, and Mondo alerts after device reboot.
+- **Notification Permission Handling**: Added graceful fallback warnings when `POST_NOTIFICATIONS` permission is denied while keeping in-app timers fully operational.
+- **Performance & Lifecycle Optimization**: Modularized codebase into clean packages (`model/`, `ui/`), added lifecycle-aware shared tickers (`repeatOnLifecycle`) ensuring 0% CPU consumption in background, and optimized UI lists with `LazyColumn` virtualization (60 FPS scrolling).
+
+## [3.0.0-beta] - Major Update: Gear Goals & Tree-Craft Calculator
+- **Gear Goals & Craft Calculator**: Implemented full craft calculator for 17 endgame gear items (Tools, Bags, Belts, Masks, Boots, Guards) and 20 Blender materials.
+- **Tree-Craft Multi-Level Sub-Ingredients**: Sub-recipes for missing items now recursively expand directly under their parent ingredient in an indented tree hierarchy.
+- **Smart Missing Ingredient Logic**: Sub-craft calculations only trigger for items actually missing after subtracting user stock, avoiding unnecessary base materials or false red alerts.
+- **Honey Formatting & Shorthand**: Support for typing and displaying honey shorthand (`1.5B`, `250M`, `10B`, `2.5T`).
+
+## [1.0.0-beta.3] - Previous Updates
+- **Pinned Timers**: Added a `★ Pin` button to every timer, allowing users to pin their favorite timers and monitor their live countdowns directly in a dedicated **Pinned Timers** section on the Home dashboard.
+- **UI Overhaul**: Redesigned the entire interface to match the professional "Revolution Macro" dark dashboard theme.
+- **App Branding**: Renamed app title to **BSS Assistant**.
+- **Theme Customization**: Added theme selector in the main menu allowing users to switch between Balloon Theme, Bubble Theme, Flame Theme, and Honey Theme.
+- **Discord Integration**: Added a direct Discord community button (`ghnAqsp4hj`) in the header.
+
+## [1.0.0-beta.2] - Previous Updates
+- **Puff & Mondo Alerts**: Added background notification toggles for Puffshrooms (XX:10 & XX:40) and Mondo Chick (XX:55).
+- **Boss Respawn Reduction**: Implemented custom respawn percentage reduction calculation for bosses (King Beetle, Coconut Crab, Tunnel Bear, Stump Snail, Commando Chick), keeping Stick Bug fixed.
+- **Timer Controls**: Added fully functional timer stop buttons with automated system alarm cancellation.
+
+## [1.0.0-beta.1] - Initial Release
+- **Core Timers**: Implemented timers for Swirled & Caustic Planters, Item Dispensers, and Beesmas items.
+- **Background Alarms**: Integrated native Android alarm scheduling (`AlarmManager` and `BroadcastReceiver`) with exact alarm and notification permissions.
+- **Clock System**: Real-time coroutine-based countdown logic (`LaunchedEffect` / `delay`).

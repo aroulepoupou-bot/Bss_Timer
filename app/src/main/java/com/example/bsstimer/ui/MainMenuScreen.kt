@@ -31,9 +31,9 @@ fun MainMenuScreen(
     onRespawnChange: (String) -> Unit,
     onNavigate: (String) -> Unit
 ) {
-    val context = LocalContext.current
+    val localContext = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
+    val prefs = remember { localContext.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
 
     val allKnownTimers = listOf(
         "🥥 Plastic in coconut", "🌵 Candy in cactus", "🌻 Red clay in sunflower", "🕷️ Blue clay in spider",
@@ -173,7 +173,6 @@ fun MainMenuScreen(
                     MacroButton(
                         text = "Save",
                         onClick = {
-                            val prefs = context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE)
                             prefs.edit { putString("reduction_respawn", reductionRespawn) }
                         }
                     )
@@ -182,6 +181,8 @@ fun MainMenuScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
+
 
         // Theme Selector Card
         Card(
@@ -202,14 +203,12 @@ fun MainMenuScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ThemeButton("Balloon Theme", "macro_dark", modifier = Modifier.weight(1f), onThemeSelected = {
-                        val prefs = context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE)
                         prefs.edit { putString("app_theme", it) }
-                        (context as? ComponentActivity)?.recreate()
+                        (localContext as? ComponentActivity)?.recreate()
                     })
                     ThemeButton("Bubble Theme", "blue_hive", modifier = Modifier.weight(1f), onThemeSelected = {
-                        val prefs = context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE)
                         prefs.edit { putString("app_theme", it) }
-                        (context as? ComponentActivity)?.recreate()
+                        (localContext as? ComponentActivity)?.recreate()
                     })
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -218,14 +217,12 @@ fun MainMenuScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ThemeButton("Flame Theme", "red_hive", modifier = Modifier.weight(1f), onThemeSelected = {
-                        val prefs = context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE)
                         prefs.edit { putString("app_theme", it) }
-                        (context as? ComponentActivity)?.recreate()
+                        (localContext as? ComponentActivity)?.recreate()
                     })
                     ThemeButton("Honey Theme", "white_hive", modifier = Modifier.weight(1f), onThemeSelected = {
-                        val prefs = context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE)
                         prefs.edit { putString("app_theme", it) }
-                        (context as? ComponentActivity)?.recreate()
+                        (localContext as? ComponentActivity)?.recreate()
                     })
                 }
             }

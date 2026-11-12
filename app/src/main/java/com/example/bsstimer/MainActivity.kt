@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.example.bsstimer.ui.*
 import com.example.bsstimer.ui.theme.BssTimerTheme
+import com.example.bsstimer.util.TelemetryHelper
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +42,11 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     var menu by remember { mutableStateOf("menu") }
     var reductionRespawn by remember { mutableStateOf("0") }
+    val context = LocalContext.current
+
+    LaunchedEffect(menu) {
+        TelemetryHelper.sendEvent(context, "App Navigation", "Navigated to $menu")
+    }
 
     Column(
         modifier = Modifier

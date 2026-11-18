@@ -135,6 +135,7 @@ fun MainMenuScreen(
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MacroDashboardButton("🍬 Bond Calculator", modifier = Modifier.weight(1f)) { onNavigate("bond_calculator") }
+            MacroDashboardButton("🐝 Beequip Optimizer", modifier = Modifier.weight(1f)) { onNavigate("beequip_optimizer") }
         }
 
         Spacer(modifier = Modifier.height(24.dp))

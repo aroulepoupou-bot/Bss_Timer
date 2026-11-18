@@ -74,6 +74,7 @@ fun MainApp() {
                 "Puff/Mondo" -> PuffMondoScreen(onNavigate = { menu = it })
                 "gear_goals" -> GearGoalsScreen(onNavigate = { menu = it })
                 "bond_calculator" -> BondCalculatorScreen(onNavigate = { menu = it })
+                "beequip_optimizer" -> BeequipOptimizerScreen(onNavigate = { menu = it })
                 else -> TimerOrFallbackScreen(menu, onNavigate = { menu = it })
             }
         }

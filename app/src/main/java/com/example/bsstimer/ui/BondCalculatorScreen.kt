@@ -88,7 +88,7 @@ fun BondCalculatorScreen(onNavigate: (String) -> Unit) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Settings Card with From / To Level selector
+        // Settings Card with From / To Level range selector
         Card(
             shape = RoundedCornerShape(8.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -96,7 +96,7 @@ fun BondCalculatorScreen(onNavigate: (String) -> Unit) {
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "⚙️ Calculator Settings (Official BSS Table)",
+                    text = "⚙️ Level Range & Settings",
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -177,7 +177,7 @@ fun BondCalculatorScreen(onNavigate: (String) -> Unit) {
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "📊 Official BSS Cost Results",
+                    text = "📊 Range Calculation Results",
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp

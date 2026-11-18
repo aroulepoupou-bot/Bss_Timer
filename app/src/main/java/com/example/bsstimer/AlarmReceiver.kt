@@ -13,12 +13,12 @@ import androidx.core.app.NotificationCompat
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val alarmType = intent.getStringExtra("ALARM_TYPE")
-        val nomTimer = intent.getStringExtra("NOM_TIMER") ?: "Ton timer"
+        val nomTimer = intent.getStringExtra("NOM_TIMER") ?: "Timer"
 
         val contentText = when (alarmType) {
-            "PUFF" -> "Puff dans 5 min !"
-            "MONDO" -> "Mondo dans 5 min !"
-            else -> "$nomTimer est prêt !"
+            "PUFF" -> "Puff in 5 min!"
+            "MONDO" -> "Mondo in 5 min!"
+            else -> "$nomTimer is ready!"
         }
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

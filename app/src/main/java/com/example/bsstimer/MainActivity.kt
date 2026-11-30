@@ -17,14 +17,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import com.example.bsstimer.data.BeequipRepository
 import com.example.bsstimer.ui.*
 import com.example.bsstimer.ui.theme.BssTimerTheme
 import com.example.bsstimer.util.TelemetryHelper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Pre-warm Beequip repository in background thread on app start for instant 0.0s opening
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                BeequipRepository.getBeequips(applicationContext)
+            } catch (e: Exception) {
+                // Ignore
+            }
+        }
+
         setContent {
             BssTimerTheme {
                 Surface(

@@ -26,18 +26,18 @@ fun SubCraftNode(
     requiredQty: Long,
     depth: Int,
     prefs: android.content.SharedPreferences,
-    maxDepth: Int = 6
+    maxDepth: Int = 4
 ) {
     var stock by remember(ingredientName) {
         mutableStateOf(prefs.getString("stock_$ingredientName", "0") ?: "0")
     }
-    val stockLong = parseHoneyOrLong(stock)
+    val stockLong = remember(stock) { parseHoneyOrLong(stock) }
     val missing = (requiredQty - stockLong).coerceAtLeast(0L)
 
     val reqText = if (ingredientName == "Honey") formatHoney(requiredQty) else formatNumber(requiredQty)
     val missText = if (ingredientName == "Honey") formatHoney(missing) else formatNumber(missing)
 
-    val subRecipe = blenderSubRecipes[ingredientName]
+    val subRecipe = remember(ingredientName) { blenderSubRecipes[ingredientName] }
     var isExpanded by remember(ingredientName, depth) { mutableStateOf(false) }
 
     Column(
@@ -238,7 +238,7 @@ fun GearGoalsScreen(onNavigate: (String) -> Unit) {
                                 requiredQty = required,
                                 depth = 0,
                                 prefs = prefs,
-                                maxDepth = 6
+                                maxDepth = 4
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                         }

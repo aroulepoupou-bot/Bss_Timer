@@ -78,7 +78,7 @@ fun getTimerDetails(menu: String): Pair<Int, String> {
 
 @Composable
 fun TimerOrFallbackScreen(menu: String, onNavigate: (String) -> Unit) {
-    val (duration, backTarget) = getTimerDetails(menu)
+    val (duration, backTarget) = remember(menu) { getTimerDetails(menu) }
 
     if (duration > 0) {
         TimerScreen(title = menu, duration = duration, backTarget = backTarget, onNavigate = onNavigate)
@@ -133,14 +133,11 @@ fun TimerScreen(title: String, duration: Int, backTarget: String, onNavigate: (S
 @Composable
 fun TimerItem(nom: String, duree: Int) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-
     val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
-    val finSauvegardee = prefs.getLong("fin_$nom", 0L)
+    val finSauvegardee = remember(nom) { prefs.getLong("fin_$nom", 0L) }
 
     var finTimer by remember { mutableLongStateOf(finSauvegardee) }
     var estLance by remember { mutableStateOf(finSauvegardee > System.currentTimeMillis()) }
-    var message by remember { mutableStateOf("$nom ready") }
     var isPinned by remember { mutableStateOf(prefs.getBoolean("pinned_$nom", false)) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -155,39 +152,8 @@ fun TimerItem(nom: String, duree: Int) {
         }
     }
 
-    LaunchedEffect(estLance, lifecycleOwner) {
-        if (estLance) {
-            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (System.currentTimeMillis() < finTimer) {
-                    val secondesRestantes = (finTimer - System.currentTimeMillis()) / 1000L
-                    val j = secondesRestantes / 86400
-                    val h = (secondesRestantes % 86400) / 3600
-                    val m = (secondesRestantes % 3600) / 60
-                    val s = secondesRestantes % 60
-
-                    message = String.format(Locale.getDefault(), "%02dd %02dh %02dm %02ds", j, h, m, s)
-                    delay(1000L.milliseconds)
-                }
-                estLance = false
-                message = "Finished!"
-            }
-        }
-    }
-
     Column(modifier = Modifier.fillMaxWidth()) {
-        Card(
-            shape = RoundedCornerShape(6.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                modifier = Modifier.padding(16.dp)
-            )
-        }
+        TimerTickerDisplay(finTimer = finTimer, nom = nom)
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -263,7 +229,6 @@ fun TimerItem(nom: String, duree: Int) {
                     estLance = false
                     finTimer = 0L
                     prefs.edit { remove("fin_$nom") }
-                    message = "$nom ready"
 
                     val intent = Intent(context, AlarmReceiver::class.java).apply {
                         putExtra("NOM_TIMER", nom)
@@ -298,5 +263,48 @@ fun TimerItem(nom: String, duree: Int) {
                 Text(if (isPinned) "★ Pin" else "☆ Pin", color = if (isPinned) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
+    }
+}
+
+@Composable
+fun TimerTickerDisplay(finTimer: Long, nom: String) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(finTimer, lifecycleOwner) {
+        if (finTimer > System.currentTimeMillis()) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (System.currentTimeMillis() < finTimer) {
+                    currentTime = System.currentTimeMillis()
+                    delay(1000L.milliseconds)
+                }
+            }
+        }
+    }
+
+    val isRunning = finTimer > currentTime
+    val message = if (isRunning) {
+        val rem = (finTimer - currentTime) / 1000L
+        val j = rem / 86400
+        val h = (rem % 86400) / 3600
+        val m = (rem % 3600) / 60
+        val s = rem % 60
+        String.format(Locale.getDefault(), "%02dd %02dh %02dm %02ds", j, h, m, s)
+    } else {
+        "$nom ready"
+    }
+
+    Card(
+        shape = RoundedCornerShape(6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = message,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            modifier = Modifier.padding(16.dp)
+        )
     }
 }

@@ -43,7 +43,7 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     var useGuideRules by remember(currentBeequip.id) { mutableStateOf(false) }
     var showBeequipDialog by remember { mutableStateOf(false) }
 
-    val unwaxableBeequips = listOf("bottlecap", "camo_bandana", "electric_candle", "pink_eraser", "thimble", "warm_scarf")
+    val unwaxableBeequips = listOf("bottle_cap", "camo_bandana", "electric_candle", "pink_eraser", "thimble", "warm_scarf")
     val isWorthWaxing = !unwaxableBeequips.contains(currentBeequip.id)
 
     LaunchedEffect(isWorthWaxing) {
@@ -88,7 +88,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isAnalyzing by remember { mutableStateOf<Boolean>(false) }
 
-    // Beequip Selection Dialog (Instant 60 FPS performance without heavy embedded lists)
     if (showBeequipDialog) {
         var searchQuery by remember { mutableStateOf("") }
         val sortedAndFiltered = remember(beequips, searchQuery) {
@@ -148,7 +147,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
         )
     }
 
-    // Fully virtualized top-level LazyColumn for flawless 60 FPS scrolling
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -164,7 +162,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             )
         }
 
-        // Step 1: Compact Button to open Beequip Dialog (Instant 60 FPS)
         item(key = "step1_card") {
             Card(
                 shape = RoundedCornerShape(8.dp),
@@ -197,7 +194,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             }
         }
 
-        // Optimize Beequip (Guide Rules Toggle)
         item(key = "guide_toggle_card") {
             Card(
                 shape = RoundedCornerShape(8.dp),
@@ -239,7 +235,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             }
         }
 
-        // Step 2: Beequip Potential & Precise Slot-by-Slot Wax History
         item(key = "step2_card") {
             Card(
                 shape = RoundedCornerShape(8.dp),
@@ -286,7 +281,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                     Spacer(modifier = Modifier.height(6.dp))
 
                     currentBeequip.stats.forEach { stat ->
-                        val uniqueKey = "${stat.kind}_${stat.statName}"
                         val isPureToken = stat.minBaseValue == "-" && stat.maxBaseValue == "-" && stat.maxTotalValue == "-"
                         val labelType = if (stat.kind == "hive_bonus") "Hive" else if (isPureToken) "Token" else "Bee"
 
@@ -309,16 +303,16 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                                 )
 
                                 if (isPureToken) {
-                                    val isChecked = ownedTokens[uniqueKey] ?: false
+                                    val isChecked = ownedTokens[stat.statName] ?: false
                                     Checkbox(
                                         checked = isChecked,
-                                        onCheckedChange = { ownedTokens[uniqueKey] = it }
+                                        onCheckedChange = { ownedTokens[stat.statName] = it }
                                     )
                                 } else {
-                                    val currentValue = ownedStatValues[uniqueKey] ?: ""
+                                    val currentValue = ownedStatValues[stat.statName] ?: ""
                                     OutlinedTextField(
                                         value = currentValue,
-                                        onValueChange = { ownedStatValues[uniqueKey] = it },
+                                        onValueChange = { ownedStatValues[stat.statName] = it },
                                         label = { Text("Value / %", fontSize = 10.sp) },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -336,7 +330,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             }
         }
 
-        // Step 3: Target Goals (Only shown when Guide Rules toggle is DISABLED)
         if (!useGuideRules) {
             item(key = "step3_card") {
                 Card(
@@ -448,10 +441,9 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             }
         }
 
-        // Run Optimization Button
         item(key = "run_button") {
             MacroButton(
-                text = if (isAnalyzing) "Simulating Monte Carlo..." else "🚀 Run Beequip Optimizer",
+                text = if (isAnalyzing) "Simulating..." else "🚀 Run Beequip Optimizer",
                 onClick = {
                     if (!isAnalyzing) {
                         val goals = if (useGuideRules) {
@@ -476,17 +468,21 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                         errorMessage = null
                         isAnalyzing = true
 
-                        val appliedWaxes = waxSlots.filter { it.isApplied }.mapIndexed { index, slot ->
-                            AppliedWaxSlot(slotNumber = index + 1, waxType = slot.waxType, succeeded = slot.succeeded)
+                        // Bug 1 Fix: Use mapIndexedNotNull with real 1-based index (index + 1)
+                        val appliedWaxes = waxSlots.mapIndexedNotNull { index, slot ->
+                            if (slot.isApplied) AppliedWaxSlot(slotNumber = index + 1, waxType = slot.waxType, succeeded = slot.succeeded) else null
                         }
-                        val causticSucceeded = appliedWaxes.any { it.waxType == WaxType.CAUSTIC && it.succeeded }
+
+                        val parsedStats = ownedStatValues.mapValues { entry ->
+                            entry.value.toDoubleOrNull()
+                        }
 
                         optimizationResult = BeequipOptimizerEngine.optimize(
                             beequip = currentBeequip,
-                            waxHistory = appliedWaxes.map { "${it.waxType} (${if (it.succeeded) "Pass" else "Fail"})" },
-                            causticSucceeded = causticSucceeded,
+                            appliedWaxes = appliedWaxes,
                             goals = goals,
-                            ownedStatValues = ownedStatValues,
+                            ownedStatValues = parsedStats,
+                            ownedTokens = ownedTokens,
                             potential = potentialStr.toIntOrNull() ?: 0,
                             useGuideRules = useGuideRules
                         )
@@ -497,7 +493,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             )
         }
 
-        // Results Section (Single Next Recommended Wax Card)
         if (optimizationResult != null) {
             item(key = "result_card") {
                 Card(
@@ -515,33 +510,41 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = "🏆 Single Next Recommended Wax",
+                            text = "🏆 Optimization Result [Status: ${optimizationResult!!.status}]",
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        Text(
-                            text = "👉 ${optimizationResult!!.nextRecommendedWax.displayName}",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        optimizationResult!!.nextRecommendedWax?.let { wax ->
+                            Text(
+                                text = "👉 Next Recommended: ${wax.displayName}",
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
 
-                        Text(
-                            text = "• Success Chance: ${(optimizationResult!!.successProbability * 100).toInt()}%",
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                        Text(
-                            text = "• Destruction Risk: ${(optimizationResult!!.destructionRisk * 100).toInt()}%",
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
+                        optimizationResult!!.successProbability?.let { prob ->
+                            Text(
+                                text = "• Success Chance: ${(prob * 100).toInt()}%",
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+
+                        optimizationResult!!.destructionRisk?.let { risk ->
+                            Text(
+                                text = "• Destruction Risk: ${(risk * 100).toInt()}%",
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = optimizationResult!!.explanation,

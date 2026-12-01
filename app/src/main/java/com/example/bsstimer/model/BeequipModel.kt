@@ -36,6 +36,15 @@ enum class WaxType(val displayName: String, val levelBonus: Int, val successRate
     SWIRLED("Swirled Wax (Rerolls stats, 100%)", 0, 1.0)
 }
 
+enum class OptimizationStatus {
+    VERIFIED,
+    UNVERIFIED,
+    EXCLUDED,
+    DESTROYED,
+    MAX_SLOTS_REACHED,
+    INVALID_HISTORY
+}
+
 data class UserStatGoal(
     val statName: String,
     val priority: Int, // 1 = Indispensable, 2 = Importante, 3 = Bonus
@@ -49,9 +58,10 @@ data class AppliedWaxSlot(
 )
 
 data class OptimizationResult(
-    val nextRecommendedWax: WaxType,
-    val successProbability: Double, // 0.0 to 1.0
-    val destructionRisk: Double, // 0.0 to 1.0
+    val nextRecommendedWax: WaxType?,
+    val status: OptimizationStatus,
+    val successProbability: Double?,
+    val destructionRisk: Double?,
     val totalSoftWax: Int,
     val totalHardWax: Int,
     val totalCausticWax: Int,

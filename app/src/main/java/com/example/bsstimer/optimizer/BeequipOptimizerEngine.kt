@@ -9,32 +9,64 @@ import com.example.bsstimer.model.WaxType
 
 object BeequipOptimizerEngine {
 
-    private val excludedBeequips = listOf("bottle_cap", "camo_bandana", "electric_candle", "pink_eraser", "thimble", "warm_scarf")
+    private val excludedBeequips = listOf(
+        "bottle_cap",
+        "camo_bandana",
+        "electric_candle",
+        "pink_eraser",
+        "thimble",
+        "warm_scarf",
+    )
 
     private val causticFirstBeequips = listOf(
-        "bang_snap", "smiley_sticker", "whistle", "paperclip",
-        "lei", "lump_of_coal", "bandage", "charm_bracelet", "kazoo",
-        "pink_shades", "bead_lizard", "camphor_lip_balm", "demon_talisman"
+        "bang_snap",
+        "smiley_sticker",
+        "whistle",
+        "paperclip",
+        "lei",
+        "lump_of_coal",
+        "bandage",
+        "charm_bracelet",
+        "kazoo",
+        "pink_shades",
+        "bead_lizard",
+        "camphor_lip_balm",
+        "demon_talisman",
     )
 
     private val hardWax3TimesBeequips = listOf(
-        "bubble_light", "reindeer_antlers", "warm_scarf", "toy_drum",
-        "thumbtack", "sweatband", "pinecone", "paper_angel", "icicles",
-        "snow_tiara", "elf_cap", "single_mitten", "beesmas_top",
-        "peppermint_antennas", "snowglobe", "beesmas_tree_hat", "toy_horn",
-        "beret", "poinsettia", "autumn_sunhat", "rose_headband"
+        "bubble_light",
+        "reindeer_antlers",
+        "warm_scarf",
+        "toy_drum",
+        "thumbtack",
+        "sweatband",
+        "pinecone",
+        "paper_angel",
+        "icicles",
+        "snow_tiara",
+        "elf_cap",
+        "single_mitten",
+        "beesmas_top",
+        "peppermint_antennas",
+        "snowglobe",
+        "beesmas_tree_hat",
+        "toy_horn",
+        "beret",
+        "poinsettia",
+        "autumn_sunhat",
+        "rose_headband",
     )
 
     fun optimize(
         beequip: Beequip,
         appliedWaxes: List<AppliedWaxSlot>,
         goals: List<UserStatGoal>,
-        ownedStatValues: Map<String, Double?> = emptyMap(), // null = missing, not 0.0
+        ownedStatValues: Map<String, Double?> = emptyMap(),
         ownedTokens: Map<String, Boolean> = emptyMap(),
         potential: Int = 0,
-        useGuideRules: Boolean = false
+        useGuideRules: Boolean = false,
     ): OptimizationResult {
-        // 0. Check if beequip is excluded
         if (excludedBeequips.contains(beequip.id)) {
             return OptimizationResult(
                 nextRecommendedWax = null,
@@ -45,15 +77,14 @@ object BeequipOptimizerEngine {
                 totalHardWax = 0,
                 totalCausticWax = 0,
                 totalSwirledWax = 0,
-                explanation = "⚠️ Guide Note: According to the official community guide, this beequip (${beequip.name}) is generally NOT worth waxing and is excluded from recommendations."
+                explanation = "⚠️ Guide Note: According to the official community guide, this beequip (${beequip.name}) is generally NOT worth waxing and is excluded from recommendations.",
             )
         }
 
-        // 1. Validate History Integrity (Slots 1-5, no duplicates, no gaps)
         val sortedWaxes = appliedWaxes.sortedBy { it.slotNumber }
         for (i in sortedWaxes.indices) {
             val slot = sortedWaxes[i]
-            if (slot.slotNumber !in 1..5) {
+            if ((slot.slotNumber !in 1..5)) {
                 return invalidHistoryResult("Error: Slot number ${slot.slotNumber} is out of bounds (1-5).")
             }
             if (i > 0 && slot.slotNumber != sortedWaxes[i - 1].slotNumber + 1) {
@@ -64,7 +95,6 @@ object BeequipOptimizerEngine {
             return invalidHistoryResult("Error: Duplicate slot numbers detected in wax history.")
         }
 
-        // 2. Check if destroyed by failed Caustic
         val failedCaustic = sortedWaxes.any { it.waxType == WaxType.CAUSTIC && !it.succeeded }
         if (failedCaustic) {
             return OptimizationResult(
@@ -76,7 +106,7 @@ object BeequipOptimizerEngine {
                 totalHardWax = sortedWaxes.count { it.waxType == WaxType.HARD },
                 totalCausticWax = sortedWaxes.count { it.waxType == WaxType.CAUSTIC },
                 totalSwirledWax = sortedWaxes.count { it.waxType == WaxType.SWIRLED },
-                explanation = "❌ DESTROYED: A Caustic Wax failed on this beequip. It is permanently destroyed and cannot receive further waxes."
+                explanation = "❌ DESTROYED: A Caustic Wax failed on this beequip. It is permanently destroyed and cannot receive further waxes.",
             )
         }
 
@@ -93,7 +123,7 @@ object BeequipOptimizerEngine {
                 totalHardWax = sortedWaxes.count { it.waxType == WaxType.HARD },
                 totalCausticWax = sortedWaxes.count { it.waxType == WaxType.CAUSTIC },
                 totalSwirledWax = sortedWaxes.count { it.waxType == WaxType.SWIRLED },
-                explanation = "⚠️ Max wax limit reached (5/5 slots used). No more waxes can be applied."
+                explanation = "⚠️ Max wax limit reached (5/5 slots used). No more waxes can be applied.",
             )
         }
 
@@ -109,21 +139,18 @@ object BeequipOptimizerEngine {
                 totalHardWax = 0,
                 totalCausticWax = 0,
                 totalSwirledWax = 0,
-                explanation = "⚠️ Error: Please select at least one target stat goal (P1, P2, or P3)."
+                explanation = "⚠️ Error: Please select at least one target stat goal (P1, P2, or P3).",
             )
         }
 
         val primaryGoal = goals.find { it.priority == 1 } ?: goals.firstOrNull()
         val targetStatInfo = primaryGoal?.let { g -> beequip.stats.find { it.statName.equals(g.statName, ignoreCase = true) } }
 
-        // ==========================================
-        // 3. BASE MODE (Custom Goals Optimization)
-        // ==========================================
         if (!useGuideRules) {
             val needsCaustic = primaryGoal?.causticNeeded == true && !causticSucceeded
             val statName = primaryGoal?.statName ?: "Stat"
-            if (needsCaustic) {
-                return OptimizationResult(
+            return if (needsCaustic) {
+                OptimizationResult(
                     nextRecommendedWax = WaxType.CAUSTIC,
                     status = OptimizationStatus.VERIFIED,
                     successProbability = 0.25,
@@ -132,10 +159,10 @@ object BeequipOptimizerEngine {
                     totalHardWax = 0,
                     totalCausticWax = 1,
                     totalSwirledWax = 0,
-                    explanation = "👉 BASE MODE (Simplified Recommendation - Slot $currentSlot/5): Caustic Wax required for $statName (25% success, 75% risk)."
+                    explanation = "👉 BASE MODE (Simplified Recommendation - Slot $currentSlot/5): Caustic Wax required for $statName (25% success, 75% risk).",
                 )
             } else if (targetStatInfo?.causticNeeded == false) {
-                return OptimizationResult(
+                OptimizationResult(
                     nextRecommendedWax = WaxType.HARD,
                     status = OptimizationStatus.VERIFIED,
                     successProbability = 0.60,
@@ -144,10 +171,10 @@ object BeequipOptimizerEngine {
                     totalHardWax = 1,
                     totalCausticWax = 0,
                     totalSwirledWax = 0,
-                    explanation = "👉 BASE MODE (Simplified Recommendation - Slot $currentSlot/5): Hard Wax (+2 levels, 60% success) to upgrade $statName safely."
+                    explanation = "👉 BASE MODE (Simplified Recommendation - Slot $currentSlot/5): Hard Wax (+2 levels, 60% success) to upgrade $statName safely.",
                 )
             } else {
-                return OptimizationResult(
+                OptimizationResult(
                     nextRecommendedWax = WaxType.SWIRLED,
                     status = OptimizationStatus.VERIFIED,
                     successProbability = 1.00,
@@ -156,29 +183,15 @@ object BeequipOptimizerEngine {
                     totalHardWax = 0,
                     totalCausticWax = 0,
                     totalSwirledWax = 1,
-                    explanation = "👉 BASE MODE (Simplified Recommendation - Slot $currentSlot/5): Swirled Wax (100% success) to reroll for $statName."
+                    explanation = "👉 BASE MODE (Simplified Recommendation - Slot $currentSlot/5): Swirled Wax (100% success) to reroll for $statName.",
                 )
             }
         }
 
-        // ==========================================
-        // 4. GUIDE RULES MODE (Official PDF Meta)
-        // ==========================================
-        var nextWax: WaxType? = null
-        var successProb: Double? = null
-        var risk: Double? = null
-        var explanation = ""
-
-        if (causticFirstBeequips.contains(beequip.id) && currentSlot == 1 && !causticSucceeded) {
-            nextWax = WaxType.CAUSTIC
-            successProb = 0.25
-            risk = 0.75
-            explanation = "📘 Guide Rule (${beequip.name} - 1st Wax): 1st Wax Caustic Wax mandatory (25% success, 75% risk)."
+        val (nextWax, successProb, risk, explanation) = if (causticFirstBeequips.contains(beequip.id) && currentSlot == 1 && !causticSucceeded) {
+            Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide Rule (${beequip.name} - 1st Wax): 1st Wax Caustic Wax mandatory (25% success, 75% risk).")
         } else if (hardWax3TimesBeequips.contains(beequip.id) && currentSlot <= 3) {
-            nextWax = WaxType.HARD
-            successProb = 0.60
-            risk = 0.0
-            explanation = "📘 Guide Rule (${beequip.name} - Slot $currentSlot/5): Hard Wax initial mandatory sequence (3 times)."
+            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide Rule (${beequip.name} - Slot $currentSlot/5): Hard Wax initial mandatory sequence (3 times).")
         } else {
             when (beequip.id) {
                 "candy_ring" -> {
@@ -194,42 +207,33 @@ object BeequipOptimizerEngine {
                             return unverifiedResult("Candy Ring: Honey at Hive = 3.0 is unverified in guide (guide specifies < 3.0 or >= 4.0).")
                         }
                         if (honeyAtHive < 3.0) {
-                            nextWax = WaxType.CAUSTIC; successProb = 0.25; risk = 0.75
-                            explanation = "📘 Guide (Candy Ring - 1st Wax): Honey at Hive < 3 ➔ Caustic Wax."
+                            Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Candy Ring - 1st Wax): Honey at Hive < 3 ➔ Caustic Wax.")
                         } else {
-                            nextWax = WaxType.HARD; successProb = 0.60; risk = 0.0
-                            explanation = "📘 Guide (Candy Ring - 1st Wax): Honey at Hive >= 4 ➔ Hard Wax."
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Candy Ring - 1st Wax): Honey at Hive >= 4 ➔ Hard Wax.")
                         }
                     } else if (currentSlot == 2) {
                         if (honeyPerGoo == null || honeyAtHive == null) {
                             return unverifiedResult("Candy Ring: Required stats ('Honey Per Goo' or 'Honey at Hive') are missing.")
                         }
                         if (honeyPerGoo > 3.0 || honeyAtHive > 5.0) {
-                            nextWax = WaxType.HARD; successProb = 0.60; risk = 0.0
-                            explanation = "📘 Guide (Candy Ring - 2nd Wax): Hard Wax."
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Candy Ring - 2nd Wax): Hard Wax.")
                         } else if (slot1Failed || potential <= 3) {
-                            nextWax = WaxType.CAUSTIC; successProb = 0.25; risk = 0.75
-                            explanation = "📘 Guide (Candy Ring - 2nd Wax): Caustic Wax (Hard/Caustic failure on slot 1 or Potential <= 3)."
+                            Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Candy Ring - 2nd Wax): Caustic Wax (Hard/Caustic failure on slot 1 or Potential <= 3).")
                         } else {
-                            nextWax = WaxType.SWIRLED; successProb = 1.00; risk = 0.0
-                            explanation = "📘 Guide (Candy Ring - 2nd Wax): Swirled Wax."
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Candy Ring - 2nd Wax): Swirled Wax.")
                         }
                     } else {
-                        nextWax = WaxType.SWIRLED; successProb = 1.00; risk = 0.0
-                        explanation = "📘 Guide (Candy Ring - Slot $currentSlot): Swirled Wax."
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Candy Ring - Slot $currentSlot): Swirled Wax.")
                     }
                 }
                 "smiley_sticker" -> {
                     val hasHoneyMark = ownedTokens["Honey Mark"] == true
                     if (currentSlot == 1 && !causticSucceeded) {
-                        nextWax = WaxType.CAUSTIC; successProb = 0.25; risk = 0.75
-                        explanation = "📘 Guide (Smiley Sticker - 1st Wax): 1st Wax Caustic Wax."
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Smiley Sticker - 1st Wax): 1st Wax Caustic Wax.")
                     } else if (hasHoneyMark) {
-                        nextWax = WaxType.HARD; successProb = 0.60; risk = 0.0
-                        explanation = "📘 Guide (Smiley Sticker): Has Honey Mark token ➔ Hard Wax ONLY."
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Smiley Sticker): Has Honey Mark token ➔ Hard Wax ONLY.")
                     } else {
-                        nextWax = WaxType.SWIRLED; successProb = 1.00; risk = 0.0
-                        explanation = "📘 Guide (Smiley Sticker): No Honey Mark token ➔ Swirl."
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Smiley Sticker): No Honey Mark token ➔ Swirl.")
                     }
                 }
                 else -> {
@@ -247,9 +251,16 @@ object BeequipOptimizerEngine {
             totalHardWax = sortedWaxes.count { it.waxType == WaxType.HARD },
             totalCausticWax = sortedWaxes.count { it.waxType == WaxType.CAUSTIC },
             totalSwirledWax = sortedWaxes.count { it.waxType == WaxType.SWIRLED },
-            explanation = explanation
+            explanation = explanation,
         )
     }
+
+    private data class Quad(
+        val wax: WaxType,
+        val prob: Double,
+        val risk: Double,
+        val exp: String,
+    )
 
     private fun invalidHistoryResult(message: String): OptimizationResult {
         return OptimizationResult(
@@ -261,7 +272,7 @@ object BeequipOptimizerEngine {
             totalHardWax = 0,
             totalCausticWax = 0,
             totalSwirledWax = 0,
-            explanation = "❌ INVALID HISTORY: $message"
+            explanation = "❌ INVALID HISTORY: $message",
         )
     }
 
@@ -275,7 +286,7 @@ object BeequipOptimizerEngine {
             totalHardWax = 0,
             totalCausticWax = 0,
             totalSwirledWax = 0,
-            explanation = message
+            explanation = message,
         )
     }
 }

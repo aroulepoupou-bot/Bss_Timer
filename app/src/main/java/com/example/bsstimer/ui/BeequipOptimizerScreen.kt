@@ -24,7 +24,7 @@ import com.example.bsstimer.optimizer.BeequipOptimizerEngine
 class SlotState(
     initialWaxType: WaxType = WaxType.HARD,
     initialSucceeded: Boolean = true,
-    initialIsApplied: Boolean = false
+    initialIsApplied: Boolean = false,
 ) {
     var waxType by mutableStateOf(initialWaxType)
     var succeeded by mutableStateOf(initialSucceeded)
@@ -36,7 +36,7 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     val context = LocalContext.current
     val beequips = remember { BeequipRepository.getBeequips(context) }
 
-    var selectedBeequipIndex by remember { mutableStateOf(0) }
+    var selectedBeequipIndex by remember { mutableIntStateOf(0) }
     val currentBeequip = beequips.getOrElse(selectedBeequipIndex) { beequips.first() }
 
     var potentialStr by remember { mutableStateOf("0") }
@@ -86,12 +86,12 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
 
     var optimizationResult by remember { mutableStateOf<OptimizationResult?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var isAnalyzing by remember { mutableStateOf<Boolean>(false) }
+    var isAnalyzing by remember { mutableStateOf(false) }
 
     if (showBeequipDialog) {
         var searchQuery by remember { mutableStateOf("") }
         val sortedAndFiltered = remember(beequips, searchQuery) {
-            beequips.sortedBy { it.name }.filter { it.name.contains(searchQuery, ignoreCase = true) }
+            beequips.asSequence().sortedBy { it.name }.filter { it.name.contains(searchQuery, ignoreCase = true) }.toList()
         }
 
         AlertDialog(
@@ -281,7 +281,7 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                     Spacer(modifier = Modifier.height(6.dp))
 
                     currentBeequip.stats.forEach { stat ->
-                        val isPureToken = stat.minBaseValue == "-" && stat.maxBaseValue == "-" && stat.maxTotalValue == "-"
+                        val isPureToken = (stat.minBaseValue == "-" && stat.maxBaseValue == "-" && stat.maxTotalValue == "-")
                         val labelType = if (stat.kind == "hive_bonus") "Hive" else if (isPureToken) "Token" else "Bee"
 
                         Column(
@@ -451,11 +451,7 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                         } else {
                             statPriorities.filter { it.value > 0 }.mapNotNull { entry ->
                                 val statObj = currentBeequip.stats.find { "${it.kind}_${it.statName}" == entry.key }
-                                if (statObj != null) {
-                                    UserStatGoal(statObj.statName, entry.value, statObj.causticNeeded)
-                                } else {
-                                    null
-                                }
+                                statObj?.let { UserStatGoal(it.statName, entry.value, it.causticNeeded) }
                             }
                         }
 

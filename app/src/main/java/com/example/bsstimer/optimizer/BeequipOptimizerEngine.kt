@@ -84,7 +84,7 @@ object BeequipOptimizerEngine {
         val sortedWaxes = appliedWaxes.sortedBy { it.slotNumber }
         for (i in sortedWaxes.indices) {
             val slot = sortedWaxes[i]
-            if ((slot.slotNumber !in 1..5)) {
+            if (slot.slotNumber !in 1..5) {
                 return invalidHistoryResult("Error: Slot number ${slot.slotNumber} is out of bounds (1-5).")
             }
             if (i > 0 && slot.slotNumber != sortedWaxes[i - 1].slotNumber + 1) {

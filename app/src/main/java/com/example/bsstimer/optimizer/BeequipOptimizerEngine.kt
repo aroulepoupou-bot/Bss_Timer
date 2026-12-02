@@ -199,10 +199,10 @@ object BeequipOptimizerEngine {
 
                     if (currentSlot == 1) {
                         if (honeyAtHive == null) {
-                            return unverifiedResult("Candy Ring: 'Honey at Hive' value is missing (null). Cannot evaluate 1st wax rule safely.")
+                            return unverifiedResult("⚠️ Statut UNVERIFIED (Candy Ring) : La statistique 'Honey at Hive' est manquante ou vide (null). Veuillez renseigner sa valeur pour évaluer la règle du 1er wax.")
                         }
                         if (honeyAtHive == 3.0) {
-                            return unverifiedResult("Candy Ring: Honey at Hive = 3.0 is unverified in guide (guide specifies < 3.0 or >= 4.0).")
+                            return unverifiedResult("⚠️ Statut UNVERIFIED (Candy Ring) : Honey at Hive = 3.0 n'est pas documenté dans le guide (le guide spécifie < 3.0 ou >= 4.0).")
                         }
                         if (honeyAtHive < 3.0) {
                             Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Candy Ring - 1st Wax): Honey at Hive < 3 ➔ Caustic Wax.")
@@ -211,7 +211,7 @@ object BeequipOptimizerEngine {
                         }
                     } else if (currentSlot == 2) {
                         if (honeyPerGoo == null || honeyAtHive == null) {
-                            return unverifiedResult("Candy Ring: Required stats ('Honey Per Goo' or 'Honey at Hive') are missing.")
+                            return unverifiedResult("⚠️ Statut UNVERIFIED (Candy Ring) : Les statistiques requises ('Honey Per Goo' ou 'Honey at Hive') sont manquantes pour le slot 2.")
                         }
                         if (honeyPerGoo > 3.0 || honeyAtHive > 5.0) {
                             Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Candy Ring - 2nd Wax): Hard Wax.")
@@ -239,7 +239,7 @@ object BeequipOptimizerEngine {
                         val wp = ownedStatValues.getStatValue("White Pollen", "%White Pollen")
                         val wfc = ownedStatValues.getStatValue("White Field Capacity", "%White Field Capacity")
                         if (wp == null || wfc == null) {
-                            return unverifiedResult("Autumn Sunhat: Required stats ('White Pollen' or 'White Field Capacity') are missing (null).")
+                            return unverifiedResult("⚠️ Statut UNVERIFIED (Autumn Sunhat) : Les statistiques requises ('White Pollen' ou 'White Field Capacity') sont manquantes (null). Veuillez les renseigner dans l'interface.")
                         }
                         if (wp < 4.0 && wfc < 10.0) {
                             Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Autumn Sunhat - 1st Wax): White Pollen < 4 and White Field Capacity < 10 ➔ Swirl Wax.")
@@ -247,7 +247,7 @@ object BeequipOptimizerEngine {
                             Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Autumn Sunhat - 1st Wax): White Pollen >= 4 or White Field Capacity >= 10 ➔ Hard Wax.")
                         }
                     } else {
-                        return unverifiedResult("⚠️ Règle non vérifiée / Non documentée pour Autumn Sunhat au slot $currentSlot.")
+                        return unverifiedResult("⚠️ Statut UNVERIFIED : Aucune règle officielle n'est documentée pour Autumn Sunhat au slot $currentSlot.")
                     }
                 }
                 "bang_snap" -> {
@@ -322,7 +322,7 @@ object BeequipOptimizerEngine {
                     }
                 }
                 else -> {
-                    return unverifiedResult("⚠️ Règle non vérifiée / Non documentée pour le beequip '${beequip.name}' à ce slot. Aucune recommandation automatique n'est générée.")
+                    return unverifiedResult("⚠️ Statut UNVERIFIED : Aucune règle officielle n'est documentée dans le guide pour le beequip '${beequip.name}' au slot $currentSlot. Veuillez vérifier vos paramètres ou utiliser le Mode Base.")
                 }
             }
         }

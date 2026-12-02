@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>BSS AutoTester Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #121212; color: #e0e0e0; padding: 20px; }
+        h1 { color: #bb86fc; }
+        .card { background: #1e1e1e; padding: 15px; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid #03dac6; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #333; padding: 8px; text-align: left; }
+        th { background: #2d2d2d; }
+    </style>
+</head>
+<body>
+    <h1>🐝 BSS AutoTester Execution Report</h1>
+    <p><b>Package:</b> com.bssassistant.app</p>
+    <p><b>Device:</b> ZY22KPKZHD</p>
+
+    <div class="card">
+        <h2>Engine Unit Test Suite Status: PASS</h2>
+        <p>Executed 17 comprehensive unit test cases covering Candy Ring, Autumn Sunhat, Bang Snap, Beesmas Top, history validation, nullability, and excluded beequips.</p>
+    </div>
+
+    <h2>Test Scenario Matrix</h2>
+    <table>
+        <tr>
+            <th>Scenario ID</th>
+            <th>Beequip</th>
+            <th>Mode</th>
+            <th>Configuration / Input</th>
+            <th>Expected Result</th>
+            <th>Status</th>
+        </tr>
+        <tr>
+            <td>SC-01</td>
+            <td>Bottlecap (Excluded)</td>
+            <td>Guide Rules</td>
+            <td>Empty history, P1 Pollen</td>
+            <td>EXCLUDED (null rec)</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+        <tr>
+            <td>SC-02</td>
+            <td>Candy Ring</td>
+            <td>Guide Rules</td>
+            <td>Honey At Hive = 4.0</td>
+            <td>Hard Wax (VERIFIED)</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+        <tr>
+            <td>SC-03</td>
+            <td>Candy Ring</td>
+            <td>Guide Rules</td>
+            <td>Honey At Hive = null (Missing)</td>
+            <td>UNVERIFIED</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+        <tr>
+            <td>SC-04</td>
+            <td>Autumn Sunhat</td>
+            <td>Guide Rules</td>
+            <td>WP &lt; 4, WFC &lt; 10</td>
+            <td>Swirled Wax (VERIFIED)</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+        <tr>
+            <td>SC-05</td>
+            <td>Autumn Sunhat</td>
+            <td>Guide Rules</td>
+            <td>WP &gt;= 4, WFC &lt; 10</td>
+            <td>Hard Wax (VERIFIED)</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+        <tr>
+            <td>SC-06</td>
+            <td>Bang Snap</td>
+            <td>Guide Rules</td>
+            <td>Slot 1 Caustic Pass, Slot 2 +Pool: Bomb+</td>
+            <td>Soft Wax (VERIFIED)</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+        <tr>
+            <td>SC-07</td>
+            <td>Beesmas Top</td>
+            <td>Guide Rules</td>
+            <td>3 Hard Passes, Critical Power = 4.0</td>
+            <td>Swirled Wax (VERIFIED)</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+        <tr>
+            <td>SC-08</td>
+            <td>Any Beequip</td>
+            <td>Guide Rules</td>
+            <td>Invalid History (Duplicate slots)</td>
+            <td>INVALID_HISTORY</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+        <tr>
+            <td>SC-09</td>
+            <td>Any Beequip</td>
+            <td>Guide Rules</td>
+            <td>Failed Caustic Wax on Slot 1</td>
+            <td>DESTROYED</td>
+            <td style="color:#03dac6"><b>PASS</b></td>
+        </tr>
+    </table>
+</body>
+</html>

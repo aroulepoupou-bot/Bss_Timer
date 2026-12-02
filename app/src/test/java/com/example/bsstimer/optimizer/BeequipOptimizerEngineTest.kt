@@ -351,29 +351,54 @@ class BeequipOptimizerEngineTest {
     }
 
     @Test
-    fun testAllBeequipsRobustnessAcrossSlots() {
-        val testIds = listOf(
-            "candy_ring", "smiley_sticker", "autumn_sunhat", "bang_snap",
-            "bandage", "charm_bracelet", "demon_talisman", "bead_lizard",
-            "beesmas_top", "beret", "bubble_light", "bottle_cap", "whistle"
+    fun testEverySingleBeequipAcrossAllSituations() {
+        val all41Ids = listOf(
+            "bubble_light", "thumbtack", "reindeer_antlers", "warm_scarf", "toy_drum",
+            "smiley_sticker", "bang_snap", "sweatband", "pinecone", "bottle_cap",
+            "paper_angel", "whistle", "electric_candle", "thimble", "festive_wreath",
+            "snow_tiara", "paperclip", "lei", "elf_cap", "lump_of_coal",
+            "single_mitten", "bandage", "beesmas_top", "peppermint_antennas", "snowglobe",
+            "charm_bracelet", "kazoo", "icicles", "beesmas_tree_hat", "toy_horn",
+            "pink_shades", "bead_lizard", "camo_bandana", "beret", "poinsettia",
+            "autumn_sunhat", "camphor_lip_balm", "candy_ring", "demon_talisman", "pink_eraser",
+            "rose_headband"
         )
-        testIds.forEach { id ->
-            val beequip = dummyBeequip(id, id)
-            for (slotCount in 0..4) {
+        assertEquals(41, all41Ids.size)
+
+        all41Ids.forEach { id ->
+            val beequip = dummyBeequip(id, id, listOf(BeequipStat("1", "bee_stat", "1", "White Pollen", "1", "2", "5", "10%", "1", "5", "1", "1", "1", false)))
+
+            val baseRes = BeequipOptimizerEngine.optimize(
+                beequip = beequip,
+                appliedWaxes = emptyList(),
+                goals = listOf(UserStatGoal("White Pollen", 1, false)),
+                ownedStatValues = emptyMap(),
+                ownedTokens = emptyMap(),
+                potential = 3,
+                useGuideRules = false
+            )
+            assertNotNull(baseRes.status)
+
+            for (slotCount in 0..5) {
                 val appliedWaxes = (1..slotCount).map { slotNum ->
                     AppliedWaxSlot(slotNum, WaxType.HARD, slotNum % 2 == 0)
                 }
-                val res = BeequipOptimizerEngine.optimize(
+                val resGuide = BeequipOptimizerEngine.optimize(
                     beequip = beequip,
                     appliedWaxes = appliedWaxes,
-                    goals = listOf(UserStatGoal("Stat", 1, false)),
-                    ownedStatValues = mapOf("Honey At Hive" to 4.0, "White Pollen" to 4.0, "White Field Capacity" to 10.0, "Critical Power" to 6.0),
-                    ownedTokens = mapOf("Honey Mark" to true, "+Pool: Bomb+" to true),
+                    goals = listOf(UserStatGoal("White Pollen", 1, false)),
+                    ownedStatValues = mapOf(
+                        "Honey At Hive" to 4.0,
+                        "White Pollen" to 4.0,
+                        "White Field Capacity" to 10.0,
+                        "Critical Power" to 6.0
+                    ),
+                    ownedTokens = mapOf("Honey Mark" to true, "+Pool: Bomb+" to true, "Token Link" to true),
                     potential = 4,
                     useGuideRules = true
                 )
-                assertNotNull(res.status)
-                assertNotNull(res.explanation)
+                assertNotNull(resGuide.status)
+                assertNotNull(resGuide.explanation)
             }
         }
     }

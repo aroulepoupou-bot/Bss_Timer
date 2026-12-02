@@ -7,6 +7,7 @@ import com.example.bsstimer.model.OptimizationStatus
 import com.example.bsstimer.model.UserStatGoal
 import com.example.bsstimer.model.WaxType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -245,5 +246,135 @@ class BeequipOptimizerEngineTest {
         )
         assertEquals(OptimizationStatus.VERIFIED, res2.status)
         assertEquals(WaxType.SWIRLED, res2.nextRecommendedWax)
+    }
+
+    @Test
+    fun testCandyRingWithPercentStatKey() {
+        val beequip = dummyBeequip("candy_ring", "Candy Ring")
+        val goals = listOf(UserStatGoal("Honey At Hive", 1, false))
+
+        val res = BeequipOptimizerEngine.optimize(
+            beequip = beequip,
+            appliedWaxes = emptyList(),
+            goals = goals,
+            ownedStatValues = mapOf("%Honey At Hive" to 4.0),
+            ownedTokens = emptyMap(),
+            potential = 4,
+            useGuideRules = true
+        )
+        assertEquals(OptimizationStatus.VERIFIED, res.status)
+        assertEquals(WaxType.HARD, res.nextRecommendedWax)
+    }
+
+    @Test
+    fun testAutumnSunhatSlot1Rules() {
+        val beequip = dummyBeequip("autumn_sunhat", "Autumn Sunhat")
+        val goals = listOf(UserStatGoal("White Pollen", 1, false))
+
+        val resSwirl = BeequipOptimizerEngine.optimize(
+            beequip = beequip,
+            appliedWaxes = emptyList(),
+            goals = goals,
+            ownedStatValues = mapOf("White Pollen" to 2.0, "White Field Capacity" to 5.0),
+            ownedTokens = emptyMap(),
+            potential = 4,
+            useGuideRules = true
+        )
+        assertEquals(OptimizationStatus.VERIFIED, resSwirl.status)
+        assertEquals(WaxType.SWIRLED, resSwirl.nextRecommendedWax)
+
+        val resHard = BeequipOptimizerEngine.optimize(
+            beequip = beequip,
+            appliedWaxes = emptyList(),
+            goals = goals,
+            ownedStatValues = mapOf("White Pollen" to 4.0, "White Field Capacity" to 5.0),
+            ownedTokens = emptyMap(),
+            potential = 4,
+            useGuideRules = true
+        )
+        assertEquals(OptimizationStatus.VERIFIED, resHard.status)
+        assertEquals(WaxType.HARD, resHard.nextRecommendedWax)
+    }
+
+    @Test
+    fun testBangSnapSlot2Rules() {
+        val beequip = dummyBeequip("bang_snap", "Bang Snap")
+        val applied = listOf(AppliedWaxSlot(1, WaxType.CAUSTIC, true))
+        val goals = listOf(UserStatGoal("Bomb Pollen", 1, false))
+
+        val resSwirl = BeequipOptimizerEngine.optimize(
+            beequip = beequip,
+            appliedWaxes = applied,
+            goals = goals,
+            ownedStatValues = emptyMap(),
+            ownedTokens = mapOf("+Pool: Bomb" to true),
+            potential = 4,
+            useGuideRules = true
+        )
+        assertEquals(OptimizationStatus.VERIFIED, resSwirl.status)
+        assertEquals(WaxType.SWIRLED, resSwirl.nextRecommendedWax)
+
+        val resSoft = BeequipOptimizerEngine.optimize(
+            beequip = beequip,
+            appliedWaxes = applied,
+            goals = goals,
+            ownedStatValues = emptyMap(),
+            ownedTokens = mapOf("+Pool: Bomb+" to true),
+            potential = 4,
+            useGuideRules = true
+        )
+        assertEquals(OptimizationStatus.VERIFIED, resSoft.status)
+        assertEquals(WaxType.SOFT, resSoft.nextRecommendedWax)
+    }
+
+    @Test
+    fun testBeesmasTopStatusSlot4() {
+        val beequip = dummyBeequip("beesmas_top", "Beesmas Top")
+        val applied = listOf(
+            AppliedWaxSlot(1, WaxType.HARD, true),
+            AppliedWaxSlot(2, WaxType.HARD, true),
+            AppliedWaxSlot(3, WaxType.HARD, true)
+        )
+        val goals = listOf(UserStatGoal("Critical Power", 1, false))
+
+        val res = BeequipOptimizerEngine.optimize(
+            beequip = beequip,
+            appliedWaxes = applied,
+            goals = goals,
+            ownedStatValues = mapOf("Critical Power" to 4.0),
+            ownedTokens = emptyMap(),
+            potential = 4,
+            useGuideRules = true
+        )
+        assertEquals(OptimizationStatus.VERIFIED, res.status)
+        assertEquals(WaxType.SWIRLED, res.nextRecommendedWax)
+    }
+
+    @Test
+    fun testAllBeequipsRobustnessAcrossSlots() {
+        val testIds = listOf(
+            "candy_ring", "smiley_sticker", "autumn_sunhat", "bang_snap",
+            "bandage", "charm_bracelet", "demon_talisman", "bead_lizard",
+            "beesmas_top", "beret", "bubble_light", "bottle_cap", "whistle"
+        )
+        testIds.forEach { id ->
+            val beequip = dummyBeequip(id, id)
+            for (slotCount in 0..4) {
+                val appliedWaxes = (1..slotCount).map { slotNum ->
+                    AppliedWaxSlot(slotNum, WaxType.HARD, slotNum % 2 == 0)
+                }
+                val res = BeequipOptimizerEngine.optimize(
+                    beequip = beequip,
+                    appliedWaxes = appliedWaxes,
+                    goals = listOf(UserStatGoal("Stat", 1, false)),
+                    ownedStatValues = mapOf("Honey At Hive" to 4.0, "White Pollen" to 4.0, "White Field Capacity" to 10.0, "Critical Power" to 6.0),
+                    ownedTokens = mapOf("Honey Mark" to true, "+Pool: Bomb+" to true),
+                    potential = 4,
+                    useGuideRules = true
+                )
+                assertNotNull(res.status)
+                assertNotNull(res.explanation)
+            }
+        }
     }
 }

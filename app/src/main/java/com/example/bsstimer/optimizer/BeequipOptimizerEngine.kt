@@ -47,14 +47,12 @@ object BeequipOptimizerEngine {
         "snow_tiara",
         "elf_cap",
         "single_mitten",
-        "beesmas_top",
         "peppermint_antennas",
         "snowglobe",
         "beesmas_tree_hat",
         "toy_horn",
         "beret",
         "poinsettia",
-        "autumn_sunhat",
         "rose_headband",
     )
 
@@ -195,8 +193,8 @@ object BeequipOptimizerEngine {
         } else {
             when (beequip.id) {
                 "candy_ring" -> {
-                    val honeyAtHive = ownedStatValues["Honey At Hive"]
-                    val honeyPerGoo = ownedStatValues["Honey Per Goo"]
+                    val honeyAtHive = ownedStatValues.getStatValue("Honey At Hive", "%Honey At Hive")
+                    val honeyPerGoo = ownedStatValues.getStatValue("Honey Per Goo", "%Honey Per Goo")
                     val slot1Failed = sortedWaxes.firstOrNull()?.let { !it.succeeded } == true
 
                     if (currentSlot == 1) {
@@ -234,6 +232,93 @@ object BeequipOptimizerEngine {
                         Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Smiley Sticker): Has Honey Mark token ➔ Hard Wax ONLY.")
                     } else {
                         Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Smiley Sticker): No Honey Mark token ➔ Swirl.")
+                    }
+                }
+                "autumn_sunhat" -> {
+                    if (currentSlot == 1) {
+                        val wp = ownedStatValues.getStatValue("White Pollen", "%White Pollen")
+                        val wfc = ownedStatValues.getStatValue("White Field Capacity", "%White Field Capacity")
+                        if (wp == null || wfc == null) {
+                            return unverifiedResult("Autumn Sunhat: Required stats ('White Pollen' or 'White Field Capacity') are missing (null).")
+                        }
+                        if (wp < 4.0 && wfc < 10.0) {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Autumn Sunhat - 1st Wax): White Pollen < 4 and White Field Capacity < 10 ➔ Swirl Wax.")
+                        } else {
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Autumn Sunhat - 1st Wax): White Pollen >= 4 or White Field Capacity >= 10 ➔ Hard Wax.")
+                        }
+                    } else {
+                        return unverifiedResult("⚠️ Règle non vérifiée / Non documentée pour Autumn Sunhat au slot $currentSlot.")
+                    }
+                }
+                "bang_snap" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Bang Snap - 1st Wax): 1st Wax Caustic Wax.")
+                    } else {
+                        val hasBombPlus = ownedTokens.entries.any { (k, v) -> v && k.contains("Bomb+", ignoreCase = true) }
+                        if (hasBombPlus) {
+                            Quad(WaxType.SOFT, 1.00, 0.0, "📘 Guide (Bang Snap - Slot $currentSlot): Has Bomb+ token ➔ Soft Wax.")
+                        } else {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Bang Snap - Slot $currentSlot): No Bomb+ token ➔ Swirled Wax.")
+                        }
+                    }
+                }
+                "bandage" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Bandage - 1st Wax): 1st Wax Caustic Wax.")
+                    } else {
+                        val hasBeeAttack = ownedStatValues.keys.any { it.contains("Bee Attack", ignoreCase = true) } || ownedTokens.keys.any { it.contains("Bee Attack", ignoreCase = true) }
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, if (hasBeeAttack) "📘 Guide (Bandage - Slot $currentSlot): Bee Attack Hive Bonus present ➔ Stop Waxing / Swirl." else "📘 Guide (Bandage - Slot $currentSlot): Swirled Wax.")
+                    }
+                }
+                "charm_bracelet" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Charm Bracelet - 1st Wax): 1st Wax Caustic Wax.")
+                    } else {
+                        val hasMelody = ownedTokens.entries.any { (k, v) -> v && k.contains("Melody", ignoreCase = true) }
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, if (hasMelody) "📘 Guide (Charm Bracelet - Slot $currentSlot): Melody Ability present ➔ Stop Waxing / Swirl." else "📘 Guide (Charm Bracelet - Slot $currentSlot): Swirled Wax.")
+                    }
+                }
+                "demon_talisman" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Demon Talisman - 1st Wax): 1st Wax Caustic Wax.")
+                    } else {
+                        val hasInferno = ownedTokens.entries.any { (k, v) -> v && k.contains("Inferno", ignoreCase = true) }
+                        val scp = ownedStatValues.getStatValue("Super Crit Power", "%Super Crit Power") ?: 0.0
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, if (hasInferno || scp >= 4.0) "📘 Guide (Demon Talisman - Slot $currentSlot): Inferno or SCP >= 4 present ➔ Stop Waxing / Swirl." else "📘 Guide (Demon Talisman - Slot $currentSlot): Swirled Wax.")
+                    }
+                }
+                "bead_lizard" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Bead Lizard - 1st Wax): 1st Wax Caustic Wax.")
+                    } else {
+                        val hasTokenLink = ownedTokens.entries.any { (k, v) -> v && k.contains("Token Link", ignoreCase = true) }
+                        if (hasTokenLink) {
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Bead Lizard - Slot $currentSlot): Has Token Link ➔ Hard Wax.")
+                        } else {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Bead Lizard - Slot $currentSlot): No Token Link ➔ Swirled Wax.")
+                        }
+                    }
+                }
+                "beesmas_top" -> {
+                    if (currentSlot <= 3) {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Beesmas Top - Slot $currentSlot): Hard Wax initial mandatory sequence.")
+                    } else {
+                        val cp = ownedStatValues.getStatValue("Critical Power", "%Critical Power")
+                        if (cp == null) {
+                            return unverifiedResult("Beesmas Top: 'Critical Power' value is missing (null).")
+                        }
+                        val hardSuccesses = sortedWaxes.count { it.waxType == WaxType.HARD && it.succeeded }
+                        if (cp >= 6.0) {
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Beesmas Top - Slot $currentSlot): Critical Power >= 6 ➔ Hard Wax.")
+                        } else if (hardSuccesses >= 2 && cp <= 5.0) {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Beesmas Top - Slot $currentSlot): 2+ Hard Successes and Critical Power <= 5 ➔ Swirled Wax.")
+                        } else {
+                            if (currentSlot == 5) {
+                                Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Beesmas Top - Slot 5): Discard / Swirled Wax.")
+                            } else {
+                                Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Beesmas Top - Slot $currentSlot): Otherwise ➔ Hard Wax.")
+                            }
+                        }
                     }
                 }
                 else -> {
@@ -288,5 +373,20 @@ object BeequipOptimizerEngine {
             totalSwirledWax = 0,
             explanation = message,
         )
+    }
+
+    private fun Map<String, Double?>.getStatValue(vararg names: String): Double? {
+        for (name in names) {
+            if (this.containsKey(name)) {
+                return this[name]
+            }
+            val clean = name.removePrefix("%").trim()
+            for (k in this.keys) {
+                if (k.removePrefix("%").trim().equals(clean, ignoreCase = true)) {
+                    return this[k]
+                }
+            }
+        }
+        return null
     }
 }

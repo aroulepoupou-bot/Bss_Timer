@@ -108,6 +108,24 @@ class BeequipOptimizerEngineTest {
     }
 
     @Test
+    fun testInvalidHistoryNotStartingAtSlot1() {
+        val beequip = dummyBeequip("candy_ring", "Candy Ring")
+        val applied = listOf(
+            AppliedWaxSlot(3, WaxType.HARD, true)
+        )
+        val res = BeequipOptimizerEngine.optimize(
+            beequip = beequip,
+            appliedWaxes = applied,
+            goals = listOf(UserStatGoal("Honey At Hive", 1, false)),
+            ownedStatValues = emptyMap(),
+            ownedTokens = emptyMap(),
+            potential = 4,
+            useGuideRules = true
+        )
+        assertEquals(OptimizationStatus.INVALID_HISTORY, res.status)
+    }
+
+    @Test
     fun testFailedCausticDestruction() {
         val beequip = dummyBeequip("candy_ring", "Candy Ring")
         val applied = listOf(
@@ -186,7 +204,7 @@ class BeequipOptimizerEngineTest {
     }
 
     @Test
-    fun testSmartFallbackForUnknownBeequip() {
+    fun testUndocumentedBeequipReturnsUnverified() {
         val beequip = dummyBeequip("unknown_beequip", "Unknown Beequip")
         val res = BeequipOptimizerEngine.optimize(
             beequip = beequip,
@@ -197,8 +215,8 @@ class BeequipOptimizerEngineTest {
             potential = 4,
             useGuideRules = true
         )
-        assertEquals(OptimizationStatus.VERIFIED, res.status)
-        assertEquals(WaxType.SWIRLED, res.nextRecommendedWax)
+        assertEquals(OptimizationStatus.UNVERIFIED, res.status)
+        assertNull(res.nextRecommendedWax)
     }
 
     @Test
@@ -470,6 +488,92 @@ class BeequipOptimizerEngineTest {
                 )
                 assertNotNull(resGuide.status)
                 assertNotNull(resGuide.explanation)
+            }
+        }
+    }
+
+    @Test
+    fun testOracleVerificationMatrix() {
+        val candyRing = dummyBeequip("candy_ring", "Candy Ring")
+        val res1 = BeequipOptimizerEngine.optimize(candyRing, emptyList(), listOf(UserStatGoal("Honey At Hive", 1, false)), mapOf("Honey At Hive" to 2.0), emptyMap(), 4, true)
+        assertEquals(WaxType.CAUSTIC, res1.nextRecommendedWax)
+
+        val sunhat = dummyBeequip("autumn_sunhat", "Autumn Sunhat")
+        val res2 = BeequipOptimizerEngine.optimize(sunhat, emptyList(), listOf(UserStatGoal("White Pollen", 1, false)), mapOf("White Pollen" to 2.0, "White Field Capacity" to 5.0), emptyMap(), 4, true)
+        assertEquals(WaxType.SWIRLED, res2.nextRecommendedWax)
+
+        val bangSnap = dummyBeequip("bang_snap", "Bang Snap")
+        val res3 = BeequipOptimizerEngine.optimize(bangSnap, listOf(AppliedWaxSlot(1, WaxType.CAUSTIC, true)), listOf(UserStatGoal("Bomb Pollen", 1, false)), emptyMap(), mapOf("+Pool: Bomb+" to true), 4, true)
+        assertEquals(WaxType.SOFT, res3.nextRecommendedWax)
+
+        val beesmasTop = dummyBeequip("beesmas_top", "Beesmas Top")
+        val res4 = BeequipOptimizerEngine.optimize(beesmasTop, listOf(AppliedWaxSlot(1, WaxType.HARD, true), AppliedWaxSlot(2, WaxType.HARD, true), AppliedWaxSlot(3, WaxType.HARD, true)), listOf(UserStatGoal("Critical Power", 1, false)), mapOf("Critical Power" to 4.0), emptyMap(), 4, true)
+        assertEquals(WaxType.SWIRLED, res4.nextRecommendedWax)
+    }
+
+    @Test
+    fun testVerifyEveryBeequipHasExplicitStatus() {
+        val excluded = setOf("bottle_cap", "camo_bandana", "electric_candle", "pink_eraser", "thimble", "warm_scarf")
+        val noGuide = setOf("beesmas_tree_hat")
+
+        val all41Ids = listOf(
+            "bubble_light", "thumbtack", "reindeer_antlers", "warm_scarf", "toy_drum",
+            "smiley_sticker", "bang_snap", "sweatband", "pinecone", "bottle_cap",
+            "paper_angel", "whistle", "electric_candle", "thimble", "festive_wreath",
+            "snow_tiara", "paperclip", "lei", "elf_cap", "lump_of_coal",
+            "single_mitten", "bandage", "beesmas_top", "peppermint_antennas", "snowglobe",
+            "charm_bracelet", "kazoo", "icicles", "beesmas_tree_hat", "toy_horn",
+            "pink_shades", "bead_lizard", "camo_bandana", "beret", "poinsettia",
+            "autumn_sunhat", "camphor_lip_balm", "candy_ring", "demon_talisman", "pink_eraser",
+            "rose_headband"
+        )
+
+        val fullStatsMap = mapOf(
+            "Honey At Hive" to 4.0,
+            "Honey Per Goo" to 4.0,
+            "White Pollen" to 4.0,
+            "Red Pollen" to 5.0,
+            "Blue Field Capacity" to 5.0,
+            "White Field Capacity" to 15.0,
+            "Critical Power" to 6.0,
+            "Bee Movespeed" to 2.0,
+            "Bee Ability Pollen" to 2.0,
+            "Bee Ability Rate" to 3.0,
+            "Super Crit Power" to 4.0,
+            "Super Crit Chance" to 4.0,
+            "Gather Bee Pollen" to 6.0,
+            "Bee Pollen" to 20.0,
+            "Pine Tree Capacity" to 16.0,
+            "Convert Amount" to 60.0,
+            "Monster Respawn Time" to 2.0
+        )
+        val fullTokensMap = mapOf(
+            "Honey Mark" to true,
+            "+Pool: Bomb+" to true,
+            "Melody" to true,
+            "Inferno" to true,
+            "Token Link" to true,
+            "Focus" to true,
+            "Bee Attack" to true,
+            "Red Boost" to true,
+            "Blue Boost" to true
+        )
+
+        all41Ids.forEach { id ->
+            val beequip = dummyBeequip(id, id)
+            val res = BeequipOptimizerEngine.optimize(
+                beequip = beequip,
+                appliedWaxes = emptyList(),
+                goals = listOf(UserStatGoal("Pollen", 1, false)),
+                ownedStatValues = fullStatsMap,
+                ownedTokens = fullTokensMap,
+                potential = 4,
+                useGuideRules = true
+            )
+            when {
+                excluded.contains(id) -> assertEquals("Beequip $id should be EXCLUDED", OptimizationStatus.EXCLUDED, res.status)
+                noGuide.contains(id) -> assertEquals("Beequip $id should be UNVERIFIED", OptimizationStatus.UNVERIFIED, res.status)
+                else -> assertEquals("Beequip $id should be VERIFIED in guide mode", OptimizationStatus.VERIFIED, res.status)
             }
         }
     }

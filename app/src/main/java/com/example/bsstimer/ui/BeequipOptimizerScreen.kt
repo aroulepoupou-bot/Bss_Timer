@@ -44,7 +44,8 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     var showBeequipDialog by remember { mutableStateOf(false) }
 
     val unwaxableBeequips = listOf("bottle_cap", "camo_bandana", "electric_candle", "pink_eraser", "thimble", "warm_scarf")
-    val isWorthWaxing = !unwaxableBeequips.contains(currentBeequip.id)
+    val noGuideBeequips = listOf("beesmas_tree_hat")
+    val isWorthWaxing = !unwaxableBeequips.contains(currentBeequip.id) && !noGuideBeequips.contains(currentBeequip.id)
 
     LaunchedEffect(isWorthWaxing) {
         if (!isWorthWaxing) {
@@ -202,8 +203,13 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     if (!isWorthWaxing) {
+                        val noteText = if (unwaxableBeequips.contains(currentBeequip.id)) {
+                            "⚠️ Guide Note: According to the community guide, this beequip is NOT worth waxing. Official Guide Rules are disabled, but you can still use custom target stats below."
+                        } else {
+                            "⚠️ Guide Note: This beequip is not covered by official guide rules, but you can still use custom goals below."
+                        }
                         Text(
-                            text = "⚠️ Guide Note: According to the community guide, this beequip is NOT worth waxing. Official Guide Rules are disabled, but you can still use custom target stats below.",
+                            text = noteText,
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium

@@ -16,8 +16,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val nomTimer = intent.getStringExtra("NOM_TIMER") ?: "Timer"
 
         val contentText = when (alarmType) {
-            "PUFF" -> "Puff in 5 min!"
-            "MONDO" -> "Mondo in 5 min!"
+            "PUFF" -> "Puffshroom spawns in 5 min!"
+            "MONDO" -> "Mondo Chick spawns in 5 min!"
             else -> "$nomTimer is ready!"
         }
 
@@ -33,11 +33,22 @@ class AlarmReceiver : BroadcastReceiver() {
             manager.createNotificationChannel(channel)
         }
 
+        val openAppIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentPendingIntent = PendingIntent.getActivity(
+            context,
+            nomTimer.hashCode(),
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Bee Swarm Simulator 🐝")
+            .setContentTitle("BSS Assistant")
             .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(contentPendingIntent)
             .setAutoCancel(true)
             .build()
 
@@ -106,8 +117,12 @@ class AlarmReceiver : BroadcastReceiver() {
                 triggerAtMillis,
                 pendingIntent
             )
-        } catch (e: SecurityException) {
-            println("ERREUR ALARME : ${e.message}")
+        } catch (_: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
         }
     }
 }

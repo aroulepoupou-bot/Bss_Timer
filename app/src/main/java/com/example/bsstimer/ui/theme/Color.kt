@@ -2,24 +2,52 @@ package com.example.bsstimer.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val MacroDarkBackground = Color(0xFF121214)
-val MacroSurface = Color(0xFF1C1C22)
-val MacroSurfaceVariant = Color(0xFF25252D)
-val MacroPrimaryBlue = Color(0xFF2563EB)
-val MacroRed = Color(0xFFDC2626)
-val MacroGreen = Color(0xFF16A34A)
-val MacroAccent = Color(0xFF3B82F6)
-val MacroTextWhite = Color(0xFFF9FAFB)
-val MacroTextGray = Color(0xFF9CA3AF)
+// Core Obsidian / Slate Neutrals
+val BgCanvas = Color(0xFF0B0C0F)
+val SurfaceBase = Color(0xFF13151A)
+val SurfaceElevated = Color(0xFF1A1D24)
+val SurfaceHigher = Color(0xFF222630)
+val BorderSubtle = Color(0xFF262A34)
+val BorderFocus = Color(0xFF3A4152)
 
-val BlueHivePrimary = Color(0xFF0EA5E9)
-val RedHivePrimary = Color(0xFFEF4444)
-val WhiteHivePrimary = Color(0xFFF59E0B)
+val TextPrimary = Color(0xFFF3F4F6)
+val TextSecondary = Color(0xFF9CA3AF)
+val TextMuted = Color(0xFF6B7280)
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Semantic Status Colors
+val StatusReady = Color(0xFF22C55E)
+val StatusReadyContainer = Color(0xFF10281B)
+val StatusWarning = Color(0xFFF59E0B)
+val StatusWarningContainer = Color(0xFF2A2010)
+val StatusDanger = Color(0xFFEF4444)
+val StatusDangerContainer = Color(0xFF2D1418)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Theme Accents (Balloon / Bubble / Flame / Honey)
+val BalloonPrimary = Color(0xFF5B8DEF)
+val BalloonContainer = Color(0xFF182540)
+
+val BubblePrimary = Color(0xFF38BDF8)
+val BubbleContainer = Color(0xFF0F293A)
+
+val FlamePrimary = Color(0xFFF43F5E)
+val FlameContainer = Color(0xFF35141E)
+
+val HoneyPrimary = Color(0xFFF59E0B)
+val HoneyContainer = Color(0xFF30220D)
+
+// Brand / External
+val DiscordBlurple = Color(0xFF5865F2)
+
+// Legacy aliases kept for compatibility if referenced elsewhere
+val MacroDarkBackground = BgCanvas
+val MacroSurface = SurfaceBase
+val MacroSurfaceVariant = SurfaceElevated
+val MacroPrimaryBlue = BalloonPrimary
+val MacroRed = StatusDanger
+val MacroGreen = StatusReady
+val MacroAccent = BalloonPrimary
+val MacroTextWhite = TextPrimary
+val MacroTextGray = TextSecondary
+val BlueHivePrimary = BubblePrimary
+val RedHivePrimary = FlamePrimary
+val WhiteHivePrimary = HoneyPrimary

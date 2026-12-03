@@ -1,25 +1,34 @@
 package com.example.bsstimer.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.bsstimer.data.BeequipRepository
 import com.example.bsstimer.model.AppliedWaxSlot
 import com.example.bsstimer.model.OptimizationResult
+import com.example.bsstimer.model.OptimizationStatus
 import com.example.bsstimer.model.UserStatGoal
 import com.example.bsstimer.model.WaxType
 import com.example.bsstimer.optimizer.BeequipOptimizerEngine
+import com.example.bsstimer.ui.components.*
+import com.example.bsstimer.ui.theme.*
+import java.util.Locale
 
 class SlotState(
     initialWaxType: WaxType = WaxType.HARD,
@@ -39,12 +48,16 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     var selectedBeequipIndex by remember { mutableIntStateOf(0) }
     val currentBeequip = beequips.getOrElse(selectedBeequipIndex) { beequips.first() }
 
-    var potentialStr by remember { mutableStateOf("0") }
+    var potential by remember { mutableIntStateOf(0) }
     var useGuideRules by remember(currentBeequip.id) { mutableStateOf(false) }
     var showBeequipDialog by remember { mutableStateOf(false) }
 
-    val unwaxableBeequips = listOf("bottle_cap", "camo_bandana", "electric_candle", "pink_eraser", "thimble", "warm_scarf")
-    val noGuideBeequips = listOf("beesmas_tree_hat")
+    val unwaxableBeequips = remember {
+        setOf("bottle_cap", "camo_bandana", "electric_candle", "pink_eraser", "thimble", "warm_scarf")
+    }
+    val noGuideBeequips = remember {
+        setOf("beesmas_tree_hat", "lump_of_coal")
+    }
     val isWorthWaxing = !unwaxableBeequips.contains(currentBeequip.id) && !noGuideBeequips.contains(currentBeequip.id)
 
     LaunchedEffect(isWorthWaxing) {
@@ -70,8 +83,7 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     val statPriorities = remember(currentBeequip.id) {
         mutableStateMapOf<String, Int>().apply {
             currentBeequip.stats.forEach { stat ->
-                val uniqueKey = "${stat.kind}_${stat.statName}"
-                put(uniqueKey, 0)
+                put("${stat.kind}_${stat.statName}", 0)
             }
         }
     }
@@ -79,8 +91,7 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     val statTargetValues = remember(currentBeequip.id) {
         mutableStateMapOf<String, String>().apply {
             currentBeequip.stats.forEach { stat ->
-                val uniqueKey = "${stat.kind}_${stat.statName}"
-                put(uniqueKey, "")
+                put("${stat.kind}_${stat.statName}", "")
             }
         }
     }
@@ -92,129 +103,174 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     if (showBeequipDialog) {
         var searchQuery by remember { mutableStateOf("") }
         val sortedAndFiltered = remember(beequips, searchQuery) {
-            beequips.asSequence().sortedBy { it.name }.filter { it.name.contains(searchQuery, ignoreCase = true) }.toList()
+            beequips.asSequence()
+                .sortedBy { it.name }
+                .filter { it.name.contains(searchQuery, ignoreCase = true) }
+                .toList()
         }
 
-        AlertDialog(
-            onDismissRequest = { showBeequipDialog = false },
-            title = { Text("Select Beequip", fontSize = 16.sp) },
-            text = {
-                Column(modifier = Modifier.fillMaxWidth().height(350.dp)) {
-                    OutlinedTextField(
+        Dialog(onDismissRequest = { showBeequipDialog = false }) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = SurfaceBase,
+                border = BorderStroke(1.dp, BorderSubtle),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Select Beequip",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        TextButton(onClick = { showBeequipDialog = false }) {
+                            Text("Close", fontSize = 13.sp)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    AppTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        label = { Text("Search Beequip...", fontSize = 11.sp) },
-                        singleLine = true,
+                        label = "Search by name",
+                        leadingIcon = { SearchIcon(tint = TextMuted, modifier = Modifier.size(16.dp)) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         items(sortedAndFiltered, key = { it.id }) { beequip ->
                             val originalIndex = beequips.indexOf(beequip)
                             val isSelected = originalIndex == selectedBeequipIndex
-                            Button(
+                            val isExcluded = unwaxableBeequips.contains(beequip.id)
+                            val isNoGuide = noGuideBeequips.contains(beequip.id)
+
+                            Surface(
                                 onClick = {
                                     selectedBeequipIndex = originalIndex
                                     optimizationResult = null
                                     errorMessage = null
                                     showBeequipDialog = false
                                 },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else SurfaceElevated,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) MaterialTheme.colorScheme.primary else BorderSubtle
                                 ),
-                                shape = RoundedCornerShape(6.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = beequip.name,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 13.sp
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = beequip.name,
+                                        color = TextPrimary,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontSize = 13.5.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (isExcluded) {
+                                        StatusBadge(
+                                            text = "No Wax",
+                                            textColor = TextMuted,
+                                            containerColor = SurfaceHigher
+                                        )
+                                    } else if (isNoGuide) {
+                                        StatusBadge(
+                                            text = "Custom",
+                                            textColor = StatusWarning,
+                                            containerColor = StatusWarningContainer
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showBeequipDialog = false }) {
-                    Text("Close")
-                }
             }
-        )
+        }
     }
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item(key = "header") {
-            Text(
-                text = "🐝 Beequip Optimizer (Wax Tool)",
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
+        // 1. Beequip Selection & Mode
         item(key = "step1_card") {
-            Card(
-                shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Step 1: Select Beequip",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel(text = "1 · Target Beequip")
 
-                    Button(
-                        onClick = { showBeequipDialog = true },
+                PanelCard {
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(6.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Selected: ${currentBeequip.name} ▾",
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = currentBeequip.name,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = TextPrimary
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "${currentBeequip.stats.size} possible stats",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        SecondaryActionButton(
+                            text = "Change",
+                            onClick = { showBeequipDialog = true },
+                            modifier = Modifier.height(38.dp)
                         )
                     }
-                }
-            }
-        }
 
-        item(key = "guide_toggle_card") {
-            Card(
-                shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+                    Spacer(modifier = Modifier.height(14.dp))
+
                     if (!isWorthWaxing) {
                         val noteText = if (unwaxableBeequips.contains(currentBeequip.id)) {
-                            "⚠️ Guide Note: According to the community guide, this beequip is NOT worth waxing. Official Guide Rules are disabled, but you can still use custom target stats below."
+                            "Community guide marks this beequip as not worth waxing. Guide rules are disabled; custom stat targeting remains available."
                         } else {
-                            "⚠️ Guide Note: This beequip is not covered by official guide rules, but you can still use custom goals below."
+                            "No official guide rules exist for this beequip. Use custom stat goals below."
                         }
-                        Text(
-                            text = noteText,
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = StatusWarningContainer,
+                            border = BorderStroke(1.dp, StatusWarning.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = noteText,
+                                color = StatusWarning,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
                     Row(
@@ -223,14 +279,19 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("📘 Optimize Beequip (Guide Rules)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (isWorthWaxing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                            Text(
+                                text = "Official Guide Rules",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (isWorthWaxing) TextPrimary else TextMuted
+                            )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Enable if you want to follow the official community guide meta, or keep disabled to target your own custom stats.",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Follow community meta wax paths automatically.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
                             )
                         }
+                        Spacer(modifier = Modifier.width(12.dp))
                         Switch(
                             checked = useGuideRules,
                             onCheckedChange = { useGuideRules = it },
@@ -241,130 +302,172 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             }
         }
 
-        item(key = "step2_card") {
-            Card(
-                shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Step 2: Beequip State & Chronological Wax Slots (1 to 5)",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+        // 2. Potential & Wax History
+        item(key = "step2_wax_history") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel(text = "2 · Potential & Wax History")
 
-                    OutlinedTextField(
-                        value = potentialStr,
-                        onValueChange = { potentialStr = it },
-                        label = { Text("Beequip Potential (0 - 5)", fontSize = 11.sp) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                PanelCard {
+                    Text(
+                        text = "Beequip Potential",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("Exact Applied Wax History (Slot by Slot):", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    waxSlots.forEachIndexed { index, slot ->
-                        WaxSlotRow(slotNum = index + 1, slot = slot)
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "Current Stats & Tokens Owned on this Beequip:",
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 13.sp
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    currentBeequip.stats.forEach { stat ->
-                        val isPureToken = (stat.minBaseValue == "-" && stat.maxBaseValue == "-" && stat.maxTotalValue == "-")
-                        val labelType = if (stat.kind == "hive_bonus") "Hive" else if (isPureToken) "Token" else "Bee"
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${stat.statName} ($labelType) [Base: ${stat.minBaseValue}-${stat.maxBaseValue} | Max Total: ${stat.maxTotalValue}]",
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.weight(1f)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        (0..5).forEach { level ->
+                            val selected = potential == level
+                            Surface(
+                                onClick = { potential = level },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else SurfaceElevated,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary else BorderSubtle
                                 )
-
-                                if (isPureToken) {
-                                    val isChecked = ownedTokens[stat.statName] ?: false
-                                    Checkbox(
-                                        checked = isChecked,
-                                        onCheckedChange = { ownedTokens[stat.statName] = it }
-                                    )
-                                } else {
-                                    val currentValue = ownedStatValues[stat.statName] ?: ""
-                                    OutlinedTextField(
-                                        value = currentValue,
-                                        onValueChange = { ownedStatValues[stat.statName] = it },
-                                        label = { Text("Value / %", fontSize = 10.sp) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.width(100.dp),
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                            unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
-                                        )
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "$level",
+                                        style = TabularNumberStyle.copy(
+                                            fontSize = 13.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        color = if (selected) MaterialTheme.colorScheme.primary else TextSecondary
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = "Applied Wax Slots (1 to 5)",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Enable slots in chronological order from 1 to 5.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    waxSlots.forEachIndexed { index, slot ->
+                        WaxSlotRow(slotNum = index + 1, slot = slot)
+                        if (index < waxSlots.lastIndex) {
+                            HorizontalDivider(thickness = 1.dp, color = BorderSubtle.copy(alpha = 0.7f))
                         }
                     }
                 }
             }
         }
 
-        if (!useGuideRules) {
-            item(key = "step3_card") {
-                Card(
-                    shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+        // 3. Current Owned Stats & Tokens
+        item(key = "step2_owned_stats") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel(text = "3 · Current Stats & Tokens")
+
+                PanelCard(contentPadding = PaddingValues(0.dp)) {
+                    currentBeequip.stats.forEachIndexed { index, stat ->
+                        val isPureToken = (stat.minBaseValue == "-" && stat.maxBaseValue == "-" && stat.maxTotalValue == "-")
+                        val labelType = if (stat.kind == "hive_bonus") "Hive" else if (isPureToken) "Token" else "Bee"
+
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = stat.statName,
+                                        color = TextPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    StatusBadge(
+                                        text = labelType,
+                                        textColor = if (stat.kind == "hive_bonus") MaterialTheme.colorScheme.primary else TextSecondary,
+                                        containerColor = SurfaceElevated
+                                    )
+                                }
+                                if (!isPureToken) {
+                                    Text(
+                                        text = "Base ${stat.minBaseValue}–${stat.maxBaseValue} · Max ${stat.maxTotalValue}",
+                                        style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle).copy(fontSize = 11.sp),
+                                        color = TextMuted
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            if (isPureToken) {
+                                val isChecked = ownedTokens[stat.statName] ?: false
+                                Switch(
+                                    checked = isChecked,
+                                    onCheckedChange = { ownedTokens[stat.statName] = it }
+                                )
+                            } else {
+                                val uniqueKey = "${stat.kind}_${stat.statName}"
+                                val currentValue = ownedStatValues[uniqueKey] ?: ""
+                                AppTextField(
+                                    value = currentValue,
+                                    onValueChange = { ownedStatValues[uniqueKey] = it },
+                                    label = "Current",
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    modifier = Modifier.width(100.dp)
+                                )
+                            }
+                        }
+
+                        if (index < currentBeequip.stats.lastIndex) {
+                            HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Custom Target Goals
+        if (!useGuideRules) {
+            item(key = "step3_card") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionLabel(
+                        text = "4 · Target Stat Priorities",
+                        trailing = {
                             Text(
-                                text = "Step 3: Target Goals & Exact Values",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
+                                text = "P1 Core · P2 High · P3 Bonus",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                color = TextMuted
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "P1 = Indispensable, P2 = Important, P3 = Bonus. Enter exact target %/value desired.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                    )
 
-                        currentBeequip.stats.forEach { stat ->
+                    PanelCard(contentPadding = PaddingValues(0.dp)) {
+                        currentBeequip.stats.forEachIndexed { index, stat ->
                             val uniqueKey = "${stat.kind}_${stat.statName}"
                             val priority = statPriorities[uniqueKey] ?: 0
                             val targetVal = statTargetValues[uniqueKey] ?: ""
@@ -374,61 +477,96 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 6.dp)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         Text(
-                                            "${stat.statName} ($labelType)",
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontSize = 12.sp,
+                                            text = stat.statName,
+                                            color = TextPrimary,
+                                            fontSize = 13.sp,
                                             fontWeight = FontWeight.Medium
                                         )
-                                        if (stat.causticNeeded) {
-                                            Text("⚠️ Caustic Needed", color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            StatusBadge(
+                                                text = labelType,
+                                                textColor = TextSecondary,
+                                                containerColor = SurfaceElevated
+                                            )
+                                            if (stat.causticNeeded) {
+                                                StatusBadge(
+                                                    text = "Caustic Req.",
+                                                    textColor = StatusWarning,
+                                                    containerColor = StatusWarningContainer
+                                                )
+                                            }
                                         }
                                     }
 
                                     if (!isPureToken) {
-                                        OutlinedTextField(
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        AppTextField(
                                             value = targetVal,
                                             onValueChange = { statTargetValues[uniqueKey] = it },
-                                            label = { Text("Target %", fontSize = 10.sp) },
-                                            singleLine = true,
+                                            label = "Target %",
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.width(90.dp),
-                                            colors = OutlinedTextFieldDefaults.colors(
-                                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                                unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
-                                            )
+                                            modifier = Modifier.width(96.dp)
                                         )
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(4.dp))
+                                // 4-way Segmented Priority Selector
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    listOf(0 to "Off", 1 to "P1", 2 to "P2", 3 to "P3").forEach { (pLevel, label) ->
+                                    val levels = listOf(
+                                        0 to "Off",
+                                        1 to "P1",
+                                        2 to "P2",
+                                        3 to "P3"
+                                    )
+                                    levels.forEach { (pLevel, label) ->
                                         val active = priority == pLevel
-                                        Button(
+                                        val (activeBg, activeText, activeBorder) = when (pLevel) {
+                                            1 -> Triple(StatusDangerContainer, StatusDanger, StatusDanger.copy(alpha = 0.55f))
+                                            2 -> Triple(StatusWarningContainer, StatusWarning, StatusWarning.copy(alpha = 0.55f))
+                                            3 -> Triple(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+                                            else -> Triple(SurfaceHigher, TextPrimary, BorderFocus)
+                                        }
+
+                                        Surface(
                                             onClick = { statPriorities[uniqueKey] = pLevel },
-                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                                            modifier = Modifier.height(28.dp).padding(horizontal = 2.dp),
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                                            )
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(32.dp),
+                                            shape = RoundedCornerShape(7.dp),
+                                            color = if (active) activeBg else SurfaceElevated,
+                                            border = BorderStroke(1.dp, if (active) activeBorder else BorderSubtle)
                                         ) {
-                                            Text(label, fontSize = 10.sp, color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = label,
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                                    color = if (active) activeText else TextMuted
+                                                )
+                                            }
                                         }
                                     }
                                 }
+                            }
+
+                            if (index < currentBeequip.stats.lastIndex) {
+                                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
                             }
                         }
                     }
@@ -438,18 +576,26 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
 
         if (errorMessage != null) {
             item(key = "error_msg") {
-                Text(
-                    text = errorMessage!!,
-                    color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = StatusDangerContainer,
+                    border = BorderStroke(1.dp, StatusDanger.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = errorMessage!!,
+                        color = StatusDanger,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
             }
         }
 
         item(key = "run_button") {
-            MacroButton(
-                text = if (isAnalyzing) "Simulating..." else "🚀 Run Beequip Optimizer",
+            PrimaryActionButton(
+                text = if (isAnalyzing) "Simulating..." else "Run Optimizer",
                 onClick = {
                     if (!isAnalyzing) {
                         val goals = if (useGuideRules) {
@@ -457,26 +603,32 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                         } else {
                             statPriorities.filter { it.value > 0 }.mapNotNull { entry ->
                                 val statObj = currentBeequip.stats.find { "${it.kind}_${it.statName}" == entry.key }
-                                statObj?.let { UserStatGoal(it.statName, entry.value, it.causticNeeded) }
+                                val targetVal = statTargetValues[entry.key]?.replace(',', '.')?.toDoubleOrNull()
+                                statObj?.let { UserStatGoal(it.statName, entry.value, it.causticNeeded, targetVal, it.kind) }
                             }
                         }
 
                         if (!useGuideRules && goals.isEmpty()) {
-                            errorMessage = "⚠️ Error: Please select at least one target stat goal (P1, P2, or P3)."
+                            errorMessage = "Select at least one target stat priority (P1, P2, or P3) before running."
                             optimizationResult = null
-                            return@MacroButton
+                            return@PrimaryActionButton
                         }
 
                         errorMessage = null
                         isAnalyzing = true
 
-                        // Bug 1 Fix: Use mapIndexedNotNull with real 1-based index (index + 1)
                         val appliedWaxes = waxSlots.mapIndexedNotNull { index, slot ->
                             if (slot.isApplied) AppliedWaxSlot(slotNumber = index + 1, waxType = slot.waxType, succeeded = slot.succeeded) else null
                         }
 
-                        val parsedStats = ownedStatValues.mapValues { entry ->
-                            entry.value.toDoubleOrNull()
+                        val parsedStats = buildMap<String, Double?> {
+                            currentBeequip.stats.forEach { stat ->
+                                val uniqueKey = "${stat.kind}_${stat.statName}"
+                                val parsed = ownedStatValues[uniqueKey]?.replace(',', '.')?.toDoubleOrNull()
+                                if (parsed != null) {
+                                    put(uniqueKey, parsed)
+                                }
+                            }
                         }
 
                         optimizationResult = BeequipOptimizerEngine.optimize(
@@ -485,7 +637,7 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                             goals = goals,
                             ownedStatValues = parsedStats,
                             ownedTokens = ownedTokens,
-                            potential = potentialStr.toIntOrNull() ?: 0,
+                            potential = potential,
                             useGuideRules = useGuideRules
                         )
                         isAnalyzing = false
@@ -497,76 +649,139 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
 
         if (optimizationResult != null) {
             item(key = "result_card") {
-                Card(
-                    shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "⚠️ Disclaimer: Ensure your potential and current stat values are entered accurately. Incorrect or missing stats can affect prediction accuracy.",
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                OptimizationResultPanel(result = optimizationResult!!)
+            }
+        }
+    }
+}
 
-                        Text(
-                            text = "🏆 Optimization Result [Status: ${optimizationResult!!.status}]",
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+@Composable
+private fun OptimizationResultPanel(result: OptimizationResult) {
+    val statusBadgeColors = when (result.status) {
+        OptimizationStatus.VERIFIED -> Triple(StatusReady, StatusReadyContainer, "VERIFIED")
+        OptimizationStatus.UNVERIFIED -> Triple(StatusWarning, StatusWarningContainer, "UNVERIFIED")
+        OptimizationStatus.EXCLUDED -> Triple(TextSecondary, SurfaceElevated, "EXCLUDED")
+        OptimizationStatus.DESTROYED -> Triple(StatusDanger, StatusDangerContainer, "DESTROYED")
+        OptimizationStatus.MAX_SLOTS_REACHED -> Triple(TextSecondary, SurfaceElevated, "MAX SLOTS")
+        OptimizationStatus.INVALID_HISTORY -> Triple(StatusDanger, StatusDangerContainer, "INVALID")
+    }
 
-                        optimizationResult!!.nextRecommendedWax?.let { wax ->
-                            Text(
-                                text = "👉 Next Recommended: ${wax.displayName}",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                        }
+    PanelCard(
+        borderColor = if (result.nextRecommendedWax != null) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+        } else {
+            statusBadgeColors.first.copy(alpha = 0.45f)
+        },
+        contentPadding = PaddingValues(18.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "RECOMMENDATION",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextMuted
+            )
+            StatusBadge(
+                text = statusBadgeColors.third,
+                textColor = statusBadgeColors.first,
+                containerColor = statusBadgeColors.second,
+                dotColor = statusBadgeColors.first
+            )
+        }
 
-                        optimizationResult!!.successProbability?.let { prob ->
-                            Text(
-                                text = "• Success Chance: ${(prob * 100).toInt()}%",
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
+        Spacer(modifier = Modifier.height(12.dp))
 
-                        optimizationResult!!.destructionRisk?.let { risk ->
-                            Text(
-                                text = "• Destruction Risk: ${(risk * 100).toInt()}%",
-                                color = MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
+        result.nextRecommendedWax?.let { wax ->
+            Text(
+                text = "${wax.name} WAX",
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = wax.displayName,
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+        } ?: run {
+            Text(
+                text = "No Wax Recommended",
+                style = MaterialTheme.typography.headlineSmall,
+                color = statusBadgeColors.first
+            )
+        }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = optimizationResult!!.explanation,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            fontSize = 12.sp
-                        )
-                    }
+        if (result.successProbability != null || result.destructionRisk != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                result.successProbability?.let { prob ->
+                    MetricReadoutBox(
+                        label = "Success Rate",
+                        value = "${(prob * 100).toInt()}%",
+                        valueColor = StatusReady,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                result.destructionRisk?.let { risk ->
+                    MetricReadoutBox(
+                        label = "Destruction Risk",
+                        value = "${(risk * 100).toInt()}%",
+                        valueColor = if (risk > 0.0) StatusDanger else TextSecondary,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
 
-        item(key = "back_button") {
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(modifier = Modifier.fillMaxWidth()) {
-                MacroButton(
-                    text = "← Back to Menu",
-                    onClick = { onNavigate("menu") },
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
+        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = result.explanation,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextPrimary,
+            lineHeight = 20.sp
+        )
+    }
+}
+
+@Composable
+private fun MetricReadoutBox(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(9.dp),
+        color = SurfaceElevated,
+        border = BorderStroke(1.dp, BorderSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                color = TextMuted
+            )
+            Text(
+                text = value,
+                style = TabularNumberStyle.copy(
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = valueColor
+            )
         }
     }
 }
@@ -581,61 +796,108 @@ fun WaxSlotRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .weight(1f)
+                .clickable { slot.isApplied = !slot.isApplied }
+        ) {
             Checkbox(
                 checked = slot.isApplied,
                 onCheckedChange = { slot.isApplied = it }
             )
-            Text("Slot $slotNum", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(
+                text = "Slot $slotNum",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (slot.isApplied) TextPrimary else TextSecondary
+            )
         }
 
         if (slot.isApplied) {
-            Box {
-                Button(
-                    onClick = { waxExpanded = true },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                    modifier = Modifier.height(30.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(4.dp)
-                ) {
-                    Text(slot.waxType.name, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box {
+                    Surface(
+                        onClick = { waxExpanded = true },
+                        shape = RoundedCornerShape(7.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = slot.waxType.name.lowercase(Locale.getDefault())
+                                    .replaceFirstChar { it.uppercase() },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
+                            )
+                            ChevronDownIcon(tint = TextSecondary, modifier = Modifier.size(12.dp))
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = waxExpanded,
+                        onDismissRequest = { waxExpanded = false }
+                    ) {
+                        listOf(WaxType.SOFT, WaxType.HARD, WaxType.CAUSTIC, WaxType.SWIRLED).forEach { wType ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = wType.name.lowercase(Locale.getDefault())
+                                            .replaceFirstChar { it.uppercase() },
+                                        fontSize = 13.sp
+                                    )
+                                },
+                                onClick = {
+                                    slot.waxType = wType
+                                    waxExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
 
-                DropdownMenu(
-                    expanded = waxExpanded,
-                    onDismissRequest = { waxExpanded = false }
+                Surface(
+                    onClick = { slot.succeeded = !slot.succeeded },
+                    shape = RoundedCornerShape(7.dp),
+                    color = if (slot.succeeded) StatusReadyContainer else StatusDangerContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        if (slot.succeeded) StatusReady.copy(alpha = 0.45f) else StatusDanger.copy(alpha = 0.45f)
+                    ),
+                    modifier = Modifier.height(32.dp)
                 ) {
-                    listOf(WaxType.SOFT, WaxType.HARD, WaxType.CAUSTIC, WaxType.SWIRLED).forEach { wType ->
-                        DropdownMenuItem(
-                            text = { Text(wType.name, fontSize = 12.sp) },
-                            onClick = {
-                                slot.waxType = wType
-                                waxExpanded = false
-                            }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 10.dp)
+                    ) {
+                        Text(
+                            text = if (slot.succeeded) "Pass" else "Fail",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (slot.succeeded) StatusReady else StatusDanger
                         )
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Button(
-                onClick = { slot.succeeded = !slot.succeeded },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                modifier = Modifier.height(30.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (slot.succeeded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                ),
-                shape = RoundedCornerShape(4.dp)
-            ) {
-                Text(if (slot.succeeded) "Pass ✅" else "Fail ❌", fontSize = 10.sp, color = MaterialTheme.colorScheme.onPrimary)
-            }
         } else {
-            Text("Empty / Not Used", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = "Unused",
+                fontSize = 12.sp,
+                color = TextMuted
+            )
         }
     }
 }

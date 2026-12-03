@@ -48,7 +48,9 @@ enum class OptimizationStatus {
 data class UserStatGoal(
     val statName: String,
     val priority: Int, // 1 = Indispensable, 2 = Importante, 3 = Bonus
-    val causticNeeded: Boolean = false
+    val causticNeeded: Boolean = false,
+    val targetValue: Double? = null,
+    val statKind: String? = null
 )
 
 data class AppliedWaxSlot(

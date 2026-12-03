@@ -1,10 +1,20 @@
 package com.example.bsstimer
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,14 +22,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.example.bsstimer.data.BeequipRepository
 import com.example.bsstimer.ui.*
-import com.example.bsstimer.ui.theme.BssTimerTheme
+import com.example.bsstimer.ui.components.BackArrowIcon
+import com.example.bsstimer.ui.components.HexagonBrandIcon
+import com.example.bsstimer.ui.components.cleanTimerLabel
+import com.example.bsstimer.ui.theme.*
 import com.example.bsstimer.util.TelemetryHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,9 +44,12 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
 
-        // Pre-warm Beequip repository in background thread on app start for instant 0.0s opening
+        // Pre-warm Beequip repository in background thread on app start for instant opening
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 BeequipRepository.getBeequips(applicationContext)
@@ -40,12 +59,131 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            BssTimerTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    MainApp()
+            val context = LocalContext.current
+            val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
+            var themeChoice by remember {
+                mutableStateOf(prefs.getString("app_theme", "macro_dark") ?: "macro_dark")
+            }
+
+            BssTimerTheme(themeChoiceOverride = themeChoice) {
+                MainApp(
+                    themeChoice = themeChoice,
+                    onThemeChange = { newTheme ->
+                        themeChoice = newTheme
+                        prefs.edit { putString("app_theme", newTheme) }
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun resolveScreenTitle(menu: String, selectedGearItem: String?): String {
+    return when (menu) {
+        "menu" -> "BSS Assistant"
+        "planter" -> "Planters"
+        "swirled" -> "Swirled Planters"
+        "caustic" -> "Caustic Planters"
+        "dispenser" -> "Dispensers"
+        "beesmas" -> "Beesmas"
+        "boss" -> "Bosses & Monsters"
+        "Puff/Mondo" -> "Puff & Mondo Alerts"
+        "gear_goals" -> selectedGearItem ?: "Gear Goals"
+        "bond_calculator" -> "Bond Calculator"
+        "beequip_optimizer" -> "Beequip Optimizer"
+        else -> cleanTimerLabel(menu)
+    }
+}
+
+private fun resolveBackTarget(menu: String): String {
+    return when (menu) {
+        "swirled", "caustic" -> "planter"
+        "planter", "dispenser", "beesmas", "boss",
+        "Puff/Mondo", "gear_goals", "bond_calculator", "beequip_optimizer" -> "menu"
+        else -> getTimerDetails(menu).second
+    }
+}
+
+@Composable
+fun MainApp(
+    themeChoice: String,
+    onThemeChange: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
+
+    var menu by remember { mutableStateOf("menu") }
+    var selectedGearItem by remember { mutableStateOf<String?>(null) }
+    var reductionRespawn by remember {
+        mutableStateOf(prefs.getString("reduction_respawn", "0") ?: "0")
+    }
+
+    LaunchedEffect(menu) {
+        TelemetryHelper.sendEvent(context, "App Navigation", "Navigated to $menu")
+    }
+
+    val handleBack: () -> Unit = {
+        if (menu == "gear_goals" && selectedGearItem != null) {
+            selectedGearItem = null
+        } else {
+            menu = resolveBackTarget(menu)
+        }
+    }
+
+    BackHandler(enabled = menu != "menu") {
+        handleBack()
+    }
+
+    Scaffold(
+        containerColor = BgCanvas,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            BssTopBar(
+                title = resolveScreenTitle(menu, selectedGearItem),
+                isRoot = menu == "menu",
+                onBack = handleBack
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+        ) {
+            AnimatedContent(
+                targetState = menu,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(120))
+                },
+                label = "screen_transition"
+            ) { currentMenu ->
+                when (currentMenu) {
+                    "menu" -> MainMenuScreen(
+                        reductionRespawn = reductionRespawn,
+                        onRespawnChange = { reductionRespawn = it },
+                        themeChoice = themeChoice,
+                        onThemeChange = onThemeChange,
+                        onNavigate = { target ->
+                            selectedGearItem = null
+                            menu = target
+                        }
+                    )
+                    "planter" -> PlanterMenuScreen(onNavigate = { menu = it })
+                    "swirled" -> SwirledMenuScreen(onNavigate = { menu = it })
+                    "caustic" -> CausticMenuScreen(onNavigate = { menu = it })
+                    "dispenser" -> DispenserMenuScreen(onNavigate = { menu = it })
+                    "beesmas" -> BeesmasMenuScreen(onNavigate = { menu = it })
+                    "boss" -> BossMenuScreen(onNavigate = { menu = it })
+                    "Puff/Mondo" -> PuffMondoScreen(onNavigate = { menu = it })
+                    "gear_goals" -> GearGoalsScreen(
+                        selectedItemName = selectedGearItem,
+                        onSelectItem = { selectedGearItem = it },
+                        onNavigate = { menu = it }
+                    )
+                    "bond_calculator" -> BondCalculatorScreen(onNavigate = { menu = it })
+                    "beequip_optimizer" -> BeequipOptimizerScreen(onNavigate = { menu = it })
+                    else -> TimerOrFallbackScreen(currentMenu, onNavigate = { menu = it })
                 }
             }
         }
@@ -53,71 +191,64 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MainApp() {
-    var menu by remember { mutableStateOf("menu") }
-    var reductionRespawn by remember { mutableStateOf("0") }
+fun BssTopBar(
+    title: String,
+    isRoot: Boolean,
+    onBack: () -> Unit
+) {
     val context = LocalContext.current
-
-    LaunchedEffect(menu) {
-        TelemetryHelper.sendEvent(context, "App Navigation", "Navigated to $menu")
-    }
-
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp)
-    ) {
-        // Macro Header Bar
-        MacroHeader(currentMenu = menu, onNavigate = { menu = it })
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            when (menu) {
-                "menu" -> MainMenuScreen(
-                    reductionRespawn = reductionRespawn,
-                    onRespawnChange = { reductionRespawn = it },
-                    onNavigate = { menu = it }
-                )
-                "planter" -> PlanterMenuScreen(onNavigate = { menu = it })
-                "swirled" -> SwirledMenuScreen(onNavigate = { menu = it })
-                "caustic" -> CausticMenuScreen(onNavigate = { menu = it })
-                "dispenser" -> DispenserMenuScreen(onNavigate = { menu = it })
-                "beesmas" -> BeesmasMenuScreen(onNavigate = { menu = it })
-                "boss" -> BossMenuScreen(onNavigate = { menu = it })
-                "Puff/Mondo" -> PuffMondoScreen(onNavigate = { menu = it })
-                "gear_goals" -> GearGoalsScreen(onNavigate = { menu = it })
-                "bond_calculator" -> BondCalculatorScreen(onNavigate = { menu = it })
-                "beequip_optimizer" -> BeequipOptimizerScreen(onNavigate = { menu = it })
-                else -> TimerOrFallbackScreen(menu, onNavigate = { menu = it })
-            }
-        }
-    }
-}
-
-@Composable
-fun MacroHeader(currentMenu: String, onNavigate: (String) -> Unit) {
-    val context = LocalContext.current
-    Card(
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
+            .fillMaxWidth()
+            .background(SurfaceBase)
+            .statusBarsPadding()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .height(56.dp)
+                .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "⚡ BSS Assistant",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (isRoot) {
+                    HexagonBrandIcon(
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                } else {
+                    Surface(
+                        onClick = onBack,
+                        shape = RoundedCornerShape(8.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            BackArrowIcon(tint = TextPrimary, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+
+                Text(
+                    text = title,
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = if (isRoot) 16.sp else 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (isRoot) {
+                Surface(
                     onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, "https://discord.gg/ghnAqsp4hj".toUri())
                         try {
@@ -126,24 +257,20 @@ fun MacroHeader(currentMenu: String, onNavigate: (String) -> Unit) {
                             println("Erreur ouverture Discord : ${e.message}")
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF5865F2)),
-                    shape = RoundedCornerShape(6.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    color = DiscordBlurple.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, DiscordBlurple.copy(alpha = 0.35f))
                 ) {
-                    Text("Discord", color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-
-                if (currentMenu != "menu") {
-                    Button(
-                        onClick = { onNavigate("menu") },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text("Home", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
-                    }
+                    Text(
+                        text = "Discord",
+                        color = Color(0xFF9AA4FF),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
                 }
             }
         }
+        HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
     }
 }

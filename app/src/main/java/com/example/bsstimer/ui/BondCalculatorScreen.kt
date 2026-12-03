@@ -14,6 +14,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bsstimer.model.formatHoney
+import com.example.bsstimer.ui.components.AppTextField
+import com.example.bsstimer.ui.components.PanelCard
+import com.example.bsstimer.ui.components.SectionLabel
+import com.example.bsstimer.ui.theme.*
 
 data class BssLevelStep(
     val level: Int,
@@ -74,154 +78,174 @@ fun BondCalculatorScreen(onNavigate: (String) -> Unit) {
     val multiplier = (1.0 - (bondBonus / 100.0)).coerceAtLeast(0.01)
     val singleHoneyCost = (baseCostSum * multiplier).toLong()
     val totalHiveCost = singleHoneyCost * hiveSlots
+    val levelDelta = (targetLevel - currentLevel).coerceAtLeast(0)
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text(
-            text = "🍬 Bee Bond & Level Range Calculator",
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
+        SectionLabel(text = "Parameters")
+
+        PanelCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                AppTextField(
+                    value = currentLevelStr,
+                    onValueChange = { currentLevelStr = it },
+                    label = "From Level (1–25)",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+                AppTextField(
+                    value = targetLevelStr,
+                    onValueChange = { targetLevelStr = it },
+                    label = "To Level (1–25)",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                AppTextField(
+                    value = hiveSlotsStr,
+                    onValueChange = { hiveSlotsStr = it },
+                    label = "Hive Slots",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+                AppTextField(
+                    value = bondBonusStr,
+                    onValueChange = { bondBonusStr = it },
+                    label = "Bond Bonus (%)",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        SectionLabel(
+            text = "Estimated Cost",
+            trailing = {
+                Text(
+                    text = "Lv $currentLevel → Lv $targetLevel (+$levelDelta)",
+                    style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle),
+                    color = TextMuted
+                )
+            }
         )
-        Spacer(modifier = Modifier.height(16.dp))
 
-        // Settings Card with From / To Level range selector
-        Card(
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "⚙️ Level Range & Settings",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+        PanelCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CostMetricTile(
+                    label = "Single Bee",
+                    value = formatHoney(singleHoneyCost),
+                    subtext = "1 slot",
+                    accent = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = currentLevelStr,
-                        onValueChange = { currentLevelStr = it },
-                        label = { Text("From Level (1-25)") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    )
-                    OutlinedTextField(
-                        value = targetLevelStr,
-                        onValueChange = { targetLevelStr = it },
-                        label = { Text("To Level (1-25)") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = hiveSlotsStr,
-                        onValueChange = { hiveSlotsStr = it },
-                        label = { Text("Hive Slots") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    )
-                    OutlinedTextField(
-                        value = bondBonusStr,
-                        onValueChange = { bondBonusStr = it },
-                        label = { Text("Bond Bonus %") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    )
-                }
+                CostMetricTile(
+                    label = "Full Hive",
+                    value = formatHoney(totalHiveCost),
+                    subtext = "$hiveSlots slots",
+                    accent = StatusWarning,
+                    modifier = Modifier.weight(1f)
+                )
             }
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+            Spacer(modifier = Modifier.height(12.dp))
 
-        // Results Card
-        Card(
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "📊 Range Calculation Results",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "🐝 Single Bee (Level $currentLevel ➔ Level $targetLevel):",
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 13.sp
+                    text = "Base Cost (0% Bond)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
                 )
                 Text(
-                    text = "• Honey Cost: ${formatHoney(singleHoneyCost)}",
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "${formatHoney(baseCostSum)} / bee",
+                    style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle).copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = TextPrimary
                 )
-
-                Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.surface)
-                Spacer(modifier = Modifier.height(12.dp))
-
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "Hive Total ($hiveSlots unlocked slots):",
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 13.sp
+                    text = "Bond Discount Applied",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
                 )
                 Text(
-                    text = "• Total Hive Honey Cost: ${formatHoney(totalHiveCost)}",
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "-${bondBonus.toInt()}%",
+                    style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle).copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = StatusReady
                 )
             }
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(24.dp))
-        Box(modifier = Modifier.fillMaxWidth()) {
-            MacroButton(
-                text = "← Back to Menu",
-                onClick = { onNavigate("menu") },
-                modifier = Modifier.align(Alignment.CenterEnd)
+@Composable
+private fun CostMetricTile(
+    label: String,
+    value: String,
+    subtext: String,
+    accent: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = SurfaceElevated,
+        border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+            Text(
+                text = value,
+                style = TabularNumberStyle.copy(
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.4).sp
+                ),
+                color = accent
+            )
+            Text(
+                text = subtext,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                color = TextMuted
             )
         }
     }

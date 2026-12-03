@@ -1,24 +1,29 @@
 package com.example.bsstimer.ui
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import com.example.bsstimer.model.*
+import com.example.bsstimer.ui.components.*
+import com.example.bsstimer.ui.theme.*
 
 @Composable
 fun SubCraftNode(
@@ -26,7 +31,8 @@ fun SubCraftNode(
     requiredQty: Long,
     depth: Int,
     prefs: android.content.SharedPreferences,
-    maxDepth: Int = 4
+    maxDepth: Int = 4,
+    onStockChanged: () -> Unit = {}
 ) {
     var stock by remember(ingredientName) {
         mutableStateOf(prefs.getString("stock_$ingredientName", "0") ?: "0")
@@ -43,7 +49,16 @@ fun SubCraftNode(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = (depth * 8).dp, top = 2.dp, bottom = 2.dp)
+            .then(
+                if (depth > 0) {
+                    Modifier
+                        .padding(start = 10.dp, top = 4.dp, bottom = 2.dp)
+                        .background(SurfaceBase.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                        .padding(start = 10.dp, top = 4.dp, bottom = 4.dp, end = 6.dp)
+                } else {
+                    Modifier
+                }
+            )
     ) {
         if (depth == 0) {
             Row(
@@ -51,80 +66,99 @@ fun SubCraftNode(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
                         text = ingredientName,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                        color = TextPrimary,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Required: $reqText | Missing: $missText",
-                        color = if (missing > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
-                        fontSize = 11.sp
+                        text = if (missing > 0L) {
+                            "Need $reqText · Missing $missText"
+                        } else {
+                            "Need $reqText · Ready"
+                        },
+                        color = if (missing > 0L) StatusDanger else StatusReady,
+                        style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle)
                     )
                 }
-                OutlinedTextField(
+                Spacer(modifier = Modifier.width(12.dp))
+                AppTextField(
                     value = stock,
                     onValueChange = { newValue ->
                         stock = newValue
                         prefs.edit { putString("stock_$ingredientName", newValue) }
+                        onStockChanged()
                     },
-                    label = { Text("Have", fontSize = 10.sp) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.width(105.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                    label = "Have",
+                    placeholder = if (ingredientName == "Honey") "0 / 1.5B" else "0 / 500K",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                    modifier = Modifier.width(120.dp)
                 )
             }
         } else {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 2.dp),
+                    .padding(vertical = 3.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "└─ $ingredientName",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp
+                    text = ingredientName,
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "Need: $missText",
-                    color = if (missing > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    text = if (missing > 0L) "Missing $missText" else "Ready",
+                    color = if (missing > 0L) StatusDanger else StatusReady,
+                    style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle).copy(
+                        fontWeight = FontWeight.SemiBold
+                    )
                 )
             }
         }
 
         if (missing > 0L && subRecipe != null && depth < maxDepth && ingredientName != "Honey") {
-            Card(
-                shape = RoundedCornerShape(4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp, bottom = 2.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                onClick = { isExpanded = !isExpanded },
+                shape = RoundedCornerShape(8.dp),
+                color = SurfaceElevated,
+                border = BorderStroke(1.dp, BorderSubtle),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(6.dp)) {
-                    TextButton(
-                        onClick = { isExpanded = !isExpanded },
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (isExpanded) "▼ 🧪 Hide sub-craft for $missText $ingredientName" else "▶ 🧪 View Blender sub-craft for $missText $ingredientName",
+                            text = if (isExpanded) {
+                                "Hide blender sub-craft ($missText)"
+                            } else {
+                                "Blender sub-craft for $missText"
+                            },
                             color = MaterialTheme.colorScheme.primary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
+                        if (isExpanded) {
+                            ChevronDownIcon(tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                        } else {
+                            ChevronRightIcon(tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                        }
                     }
 
                     if (isExpanded) {
+                        Spacer(modifier = Modifier.height(6.dp))
                         subRecipe.forEach { (subName, subRatio) ->
                             SubCraftNode(
                                 ingredientName = subName,
@@ -142,143 +176,205 @@ fun SubCraftNode(
 }
 
 @Composable
-fun GearGoalsScreen(onNavigate: (String) -> Unit) {
-    var selectedItemName by remember { mutableStateOf<String?>(null) }
+fun GearGoalsScreen(
+    selectedItemName: String?,
+    onSelectItem: (String?) -> Unit,
+    onNavigate: (String) -> Unit
+) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("bss_craft_stocks", Context.MODE_PRIVATE) }
+    var searchQuery by remember { mutableStateOf("") }
 
     val selectedItem = remember(selectedItemName) {
         bssCraftItems.find { it.name == selectedItemName }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        if (selectedItem == null) {
-            val groupedItems = remember { bssCraftItems.groupBy { it.category } }
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                item(key = "title_gear_goals") {
-                    Text(
-                        text = "🛠️ Gear Goals & Craft Calculator",
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+    if (selectedItem == null) {
+        val groupedItems = remember(searchQuery) {
+            val filtered = if (searchQuery.isBlank()) {
+                bssCraftItems
+            } else {
+                bssCraftItems.filter {
+                    it.name.contains(searchQuery, ignoreCase = true) ||
+                        it.category.contains(searchQuery, ignoreCase = true)
                 }
+            }
+            filtered.groupBy { it.category }
+        }
 
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item(key = "gear_search") {
+                AppTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    label = "Search gear or material",
+                    placeholder = "Tide Popper, Gummy Boots, Turpentine...",
+                    leadingIcon = { SearchIcon(tint = TextMuted, modifier = Modifier.size(16.dp)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            if (groupedItems.isEmpty()) {
+                item(key = "empty_search") {
+                    PanelCard {
+                        Text(
+                            text = "No craft items match \"$searchQuery\".",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            } else {
                 groupedItems.forEach { (category, items) ->
                     item(key = "header_$category") {
-                        Text(
+                        Spacer(modifier = Modifier.height(6.dp))
+                        SectionLabel(
                             text = category,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                        )
-                    }
-
-                    items(items, key = { it.name }) { item ->
-                        MacroMenuButton(text = item.name) {
-                            selectedItemName = item.name
-                        }
-                    }
-                }
-
-                item(key = "footer_back") {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    MacroButton(
-                        text = "← Back to Menu",
-                        onClick = { onNavigate("menu") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text(
-                    text = "🛠️ Gear Goals & Craft Calculator",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Card(
-                    shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Recipe: ${selectedItem.name}",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        var allDirectItemsSatisfied = true
-
-                        selectedItem.ingredients.forEach { (ingredient, required) ->
-                            val userHaveStr = prefs.getString("stock_$ingredient", "0") ?: "0"
-                            val userHaveLong = parseHoneyOrLong(userHaveStr)
-                            if (required > userHaveLong) {
-                                allDirectItemsSatisfied = false
-                            }
-
-                            SubCraftNode(
-                                ingredientName = ingredient,
-                                requiredQty = required,
-                                depth = 0,
-                                prefs = prefs,
-                                maxDepth = 4
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        if (allDirectItemsSatisfied) {
-                            Card(
-                                shape = RoundedCornerShape(6.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
+                            trailing = {
                                 Text(
-                                    text = "✅ You have all required items in stock! Ready to craft ${selectedItem.name}!",
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.padding(12.dp)
+                                    text = "${items.size}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextMuted
                                 )
                             }
-                        }
+                        )
+                    }
 
-                        Spacer(modifier = Modifier.height(20.dp))
-                        MacroButton(
-                            text = "← Back to Gear List",
-                            onClick = { selectedItemName = null },
+                    itemsIndexed(items, key = { _, it -> "${category}_${it.name}" }) { index, item ->
+                        Surface(
+                            onClick = { onSelectItem(item.name) },
+                            shape = RoundedCornerShape(10.dp),
+                            color = SurfaceBase,
+                            border = BorderStroke(1.dp, BorderSubtle),
                             modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = item.name,
+                                    color = TextPrimary,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "${item.ingredients.size} items",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextMuted
+                                    )
+                                    ChevronRightIcon(tint = TextMuted, modifier = Modifier.size(14.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        var stockRevision by remember(selectedItem.name) { mutableIntStateOf(0) }
+        val satisfiedCount = remember(selectedItem.name, stockRevision) {
+            selectedItem.ingredients.count { (ingredient, required) ->
+                val userHaveStr = prefs.getString("stock_$ingredient", "0") ?: "0"
+                parseHoneyOrLong(userHaveStr) >= required
+            }
+        }
+        val allSatisfied = satisfiedCount == selectedItem.ingredients.size
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Header Summary
+            PanelCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = selectedItem.name,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = selectedItem.category,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    StatusBadge(
+                        text = if (allSatisfied) "READY" else "$satisfiedCount / ${selectedItem.ingredients.size}",
+                        textColor = if (allSatisfied) StatusReady else MaterialTheme.colorScheme.primary,
+                        containerColor = if (allSatisfied) StatusReadyContainer else MaterialTheme.colorScheme.primaryContainer,
+                        dotColor = if (allSatisfied) StatusReady else MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                if (allSatisfied) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = StatusReadyContainer,
+                        border = BorderStroke(1.dp, StatusReady.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "All required materials are in stock. Ready to craft ${selectedItem.name}.",
+                            color = StatusReady,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(24.dp))
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    MacroButton(
-                        text = "← Back to Menu",
-                        onClick = { onNavigate("menu") },
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    )
+            SectionLabel(text = "Required Ingredients")
+
+            PanelCard(contentPadding = PaddingValues(0.dp)) {
+                selectedItem.ingredients.forEachIndexed { index, (ingredient, required) ->
+                    Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                        SubCraftNode(
+                            ingredientName = ingredient,
+                            requiredQty = required,
+                            depth = 0,
+                            prefs = prefs,
+                            maxDepth = 4,
+                            onStockChanged = { stockRevision++ }
+                        )
+                    }
+                    if (index < selectedItem.ingredients.lastIndex) {
+                        HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+                    }
                 }
             }
+
+            SecondaryActionButton(
+                text = "Browse All Gear",
+                onClick = { onSelectItem(null) },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

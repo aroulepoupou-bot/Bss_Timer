@@ -39,14 +39,12 @@ class BootReceiver : BroadcastReceiver() {
                     )
 
                     try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            if (alarmManager.canScheduleExactAlarms()) {
-                                alarmManager.setExactAndAllowWhileIdle(
-                                    AlarmManager.RTC_WAKEUP,
-                                    finTime,
-                                    pendingIntent
-                                )
-                            }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                            alarmManager.setAndAllowWhileIdle(
+                                AlarmManager.RTC_WAKEUP,
+                                finTime,
+                                pendingIntent
+                            )
                         } else {
                             alarmManager.setExactAndAllowWhileIdle(
                                 AlarmManager.RTC_WAKEUP,
@@ -54,8 +52,12 @@ class BootReceiver : BroadcastReceiver() {
                                 pendingIntent
                             )
                         }
-                    } catch (e: SecurityException) {
-                        println("BOOT_RECEIVER_ERROR: ${e.message}")
+                    } catch (_: SecurityException) {
+                        alarmManager.setAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            finTime,
+                            pendingIntent
+                        )
                     }
                 }
             }
@@ -74,16 +76,27 @@ class BootReceiver : BroadcastReceiver() {
                 puffIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val nextPuff = getNextPuffTime()
             try {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
                     alarmManager.setExactAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
-                        getNextPuffTime(),
+                        nextPuff,
+                        puffPending
+                    )
+                } else {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        nextPuff,
                         puffPending
                     )
                 }
-            } catch (e: SecurityException) {
-                println("BOOT_PUFF_ERROR: ${e.message}")
+            } catch (_: SecurityException) {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    nextPuff,
+                    puffPending
+                )
             }
         }
 
@@ -100,16 +113,27 @@ class BootReceiver : BroadcastReceiver() {
                 mondoIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val nextMondo = getNextMondoTime()
             try {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
                     alarmManager.setExactAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
-                        getNextMondoTime(),
+                        nextMondo,
+                        mondoPending
+                    )
+                } else {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        nextMondo,
                         mondoPending
                     )
                 }
-            } catch (e: SecurityException) {
-                println("BOOT_MONDO_ERROR: ${e.message}")
+            } catch (_: SecurityException) {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    nextMondo,
+                    mondoPending
+                )
             }
         }
     }

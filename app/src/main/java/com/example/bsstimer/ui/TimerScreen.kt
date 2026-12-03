@@ -9,11 +9,14 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -24,8 +27,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.bsstimer.AlarmReceiver
+import com.example.bsstimer.ui.components.*
+import com.example.bsstimer.ui.theme.*
 import kotlinx.coroutines.delay
-import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 fun getTimerDetails(menu: String): Pair<Int, String> {
@@ -83,19 +87,23 @@ fun TimerOrFallbackScreen(menu: String, onNavigate: (String) -> Unit) {
     if (duration > 0) {
         TimerScreen(title = menu, duration = duration, backTarget = backTarget, onNavigate = onNavigate)
     } else {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Section: $menu",
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Box(modifier = Modifier.fillMaxWidth()) {
-                MacroButton(
-                    text = "← Back to Menu",
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            PanelCard {
+                Text(
+                    text = "Unknown section: $menu",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                PrimaryActionButton(
+                    text = "Return to Dashboard",
                     onClick = { onNavigate("menu") },
-                    modifier = Modifier.align(Alignment.CenterEnd)
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -104,41 +112,50 @@ fun TimerOrFallbackScreen(menu: String, onNavigate: (String) -> Unit) {
 
 @Composable
 fun TimerScreen(title: String, duration: Int, backTarget: String, onNavigate: (String) -> Unit) {
-    Card(
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Timer • $title",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            TimerItem(title, duration)
-            Spacer(modifier = Modifier.height(16.dp))
-            Box(modifier = Modifier.fillMaxWidth()) {
-                MacroButton(
-                    text = "← Back",
-                    onClick = { onNavigate(backTarget) },
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
-        }
+        TimerItem(nom = title, duree = duration)
     }
 }
 
 @Composable
 fun TimerItem(nom: String, duree: Int) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
     val finSauvegardee = remember(nom) { prefs.getLong("fin_$nom", 0L) }
 
     var finTimer by remember { mutableLongStateOf(finSauvegardee) }
-    var estLance by remember { mutableStateOf(finSauvegardee > System.currentTimeMillis()) }
     var isPinned by remember { mutableStateOf(prefs.getBoolean("pinned_$nom", false)) }
+    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    val reduction = remember(prefs) {
+        (prefs.getString("reduction_respawn", "0") ?: "0").toIntOrNull() ?: 0
+    }
+    val supportsReduction = remember(nom) {
+        nom.contains("King beetle") || nom.contains("Coconut crab") ||
+            nom.contains("Tunnel bear") || nom.contains("Snail") || nom.contains("Commando chick")
+    }
+    val effectiveDuration = remember(duree, reduction, supportsReduction) {
+        if (supportsReduction) (duree * (100 - reduction)) / 100 else duree
+    }
+
+    LaunchedEffect(finTimer, lifecycleOwner) {
+        if (finTimer > System.currentTimeMillis()) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (System.currentTimeMillis() < finTimer) {
+                    currentTime = System.currentTimeMillis()
+                    delay(1000L.milliseconds)
+                }
+                currentTime = System.currentTimeMillis()
+            }
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -146,22 +163,101 @@ fun TimerItem(nom: String, duree: Int) {
         if (!isGranted) {
             android.widget.Toast.makeText(
                 context,
-                "⚠️ Notifications disabled. Timer will run in-app only.",
+                "Notifications disabled. Timer will run in-app only.",
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        TimerTickerDisplay(finTimer = finTimer, nom = nom)
+    val isRunning = finTimer > currentTime
+    val remainingSec = if (isRunning) ((finTimer - currentTime) / 1000L).coerceAtLeast(0L) else 0L
+    val progress = if (isRunning && effectiveDuration > 0) {
+        (1f - (remainingSec.toFloat() / effectiveDuration.toFloat())).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
-        Spacer(modifier = Modifier.height(12.dp))
+    PanelCard(contentPadding = PaddingValues(20.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = cleanTimerLabel(nom),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (supportsReduction && reduction > 0) {
+                        "Duration: ${formatDurationShort(effectiveDuration)} (-$reduction% respawn)"
+                    } else {
+                        "Base duration: ${formatDurationShort(duree)}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+
+            StatusBadge(
+                text = if (isRunning) "ACTIVE" else "READY",
+                textColor = if (isRunning) MaterialTheme.colorScheme.primary else StatusReady,
+                containerColor = if (isRunning) MaterialTheme.colorScheme.primaryContainer else StatusReadyContainer,
+                dotColor = if (isRunning) MaterialTheme.colorScheme.primary else StatusReady
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Main Readout
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = SurfaceElevated,
+            border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = if (isRunning) formatCountdown(remainingSec) else "Ready",
+                    style = TabularNumberStyle.copy(
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.5).sp
+                    ),
+                    color = if (isRunning) TextPrimary else StatusReady
+                )
+
+                if (isRunning) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = SurfaceHigher
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Button(
+            PrimaryActionButton(
+                text = if (isRunning) "Restart" else "Start",
+                modifier = Modifier.weight(1.2f),
                 onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -170,7 +266,7 @@ fun TimerItem(nom: String, duree: Int) {
                                 data = "package:${context.packageName}".toUri()
                             }
                             context.startActivity(intent)
-                            return@Button
+                            return@PrimaryActionButton
                         }
                     }
 
@@ -178,23 +274,11 @@ fun TimerItem(nom: String, duree: Int) {
                         permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     }
 
-                    val reduction = (prefs.getString("reduction_respawn", "0") ?: "0").toIntOrNull() ?: 0
-
-                    val adjustedDuration = when {
-                        nom.contains("King beetle") || nom.contains("Coconut crab") || nom.contains("Tunnel bear") || nom.contains("Snail") || nom.contains("Commando chick") -> {
-                            (duree * (100 - reduction)) / 100
-                        }
-                        nom.contains("Stick") -> {
-                            duree
-                        }
-                        else -> duree
-                    }
-
-                    val tempsFin = System.currentTimeMillis() + (adjustedDuration * 1000L)
+                    val tempsFin = System.currentTimeMillis() + (effectiveDuration * 1000L)
                     prefs.edit { putLong("fin_$nom", tempsFin) }
 
+                    currentTime = System.currentTimeMillis()
                     finTimer = tempsFin
-                    estLance = true
 
                     val intent = Intent(context, AlarmReceiver::class.java).apply {
                         putExtra("NOM_TIMER", nom)
@@ -213,20 +297,20 @@ fun TimerItem(nom: String, duree: Int) {
                             finTimer,
                             pendingIntent
                         )
-                    } catch (e: SecurityException) {
-                        println("ERREUR ALARME : ${e.message}")
+                    } catch (_: SecurityException) {
+                        alarmManager.setAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            finTimer,
+                            pendingIntent
+                        )
                     }
-                },
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(6.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Text("Start", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
+                }
+            )
 
-            Button(
+            SecondaryActionButton(
+                text = "Reset",
+                modifier = Modifier.weight(1f),
                 onClick = {
-                    estLance = false
                     finTimer = 0L
                     prefs.edit { remove("fin_$nom") }
 
@@ -241,70 +325,45 @@ fun TimerItem(nom: String, duree: Int) {
                     )
                     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                     alarmManager.cancel(pendingIntent)
-                },
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(6.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Text("Stop", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
-
-            Button(
-                onClick = {
-                    isPinned = !isPinned
-                    prefs.edit { putBoolean("pinned_$nom", isPinned) }
-                },
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(6.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Text(if (isPinned) "★ Pin" else "☆ Pin", color = if (isPinned) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
-fun TimerTickerDisplay(finTimer: Long, nom: String) {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
-    LaunchedEffect(finTimer, lifecycleOwner) {
-        if (finTimer > System.currentTimeMillis()) {
-            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (System.currentTimeMillis() < finTimer) {
-                    currentTime = System.currentTimeMillis()
-                    delay(1000L.milliseconds)
                 }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Surface(
+            onClick = {
+                isPinned = !isPinned
+                prefs.edit { putBoolean("pinned_$nom", isPinned) }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+            shape = RoundedCornerShape(10.dp),
+            color = if (isPinned) MaterialTheme.colorScheme.primaryContainer else SurfaceElevated,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                if (isPinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else BorderSubtle
+            )
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StarIcon(
+                    filled = isPinned,
+                    tint = if (isPinned) MaterialTheme.colorScheme.primary else TextSecondary,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (isPinned) "Pinned to Dashboard" else "Pin to Dashboard",
+                    color = if (isPinned) TextPrimary else TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
-    }
-
-    val isRunning = finTimer > currentTime
-    val message = if (isRunning) {
-        val rem = (finTimer - currentTime) / 1000L
-        val j = rem / 86400
-        val h = (rem % 86400) / 3600
-        val m = (rem % 3600) / 60
-        val s = rem % 60
-        String.format(Locale.getDefault(), "%02dd %02dh %02dm %02ds", j, h, m, s)
-    } else {
-        "$nom ready"
-    }
-
-    Card(
-        shape = RoundedCornerShape(6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            text = message,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            modifier = Modifier.padding(16.dp)
-        )
     }
 }

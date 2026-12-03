@@ -10,19 +10,24 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.bsstimer.AlarmReceiver
+import com.example.bsstimer.ui.components.*
+import com.example.bsstimer.ui.theme.*
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 fun getNextPuffTime(): Long {
     val calendar = java.util.Calendar.getInstance()
@@ -88,8 +93,12 @@ fun scheduleAlarm(context: Context, type: String, triggerAtMillis: Long) {
             triggerAtMillis,
             pendingIntent
         )
-    } catch (e: SecurityException) {
-        println("ERREUR ALARME : ${e.message}")
+    } catch (_: SecurityException) {
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            triggerAtMillis,
+            pendingIntent
+        )
     }
 }
 
@@ -109,10 +118,21 @@ fun cancelAlarm(context: Context, type: String) {
 @Composable
 fun PuffMondoScreen(onNavigate: (String) -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
 
     var puffEnabled by remember { mutableStateOf(prefs.getBoolean("puff_enabled", false)) }
     var mondoEnabled by remember { mutableStateOf(prefs.getBoolean("mondo_enabled", false)) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                delay(1000L.milliseconds)
+            }
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -120,118 +140,145 @@ fun PuffMondoScreen(onNavigate: (String) -> Unit) {
         if (!isGranted) {
             android.widget.Toast.makeText(
                 context,
-                "⚠️ Notifications disabled. Alerts will not appear in notification bar.",
+                "Notifications disabled. Alerts will not appear in notification bar.",
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    Card(
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
+    val nextPuffRem = ((getNextPuffTime() - now) / 1000L).coerceAtLeast(0L)
+    val nextMondoRem = ((getNextMondoTime() - now) / 1000L).coerceAtLeast(0L)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
-            Text(
-                text = "⏱️ Puff & Mondo Alerts",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
+        SectionLabel(text = "Recurring Spawn Notifications")
+
+        AlertToggleCard(
+            title = "Puffshroom Alert",
+            schedule = "Triggers at :10 and :40 (5m before spawn)",
+            nextTriggerLabel = "Next alert in ${formatCountdown(nextPuffRem)}",
+            enabled = puffEnabled,
+            onToggle = { enabled ->
+                if (enabled) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                        if (!alarmManager.canScheduleExactAlarms()) {
+                            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                data = "package:${context.packageName}".toUri()
+                            }
+                            context.startActivity(intent)
+                            return@AlertToggleCard
+                        }
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+
+                puffEnabled = enabled
+                prefs.edit { putBoolean("puff_enabled", enabled) }
+                if (enabled) {
+                    scheduleAlarm(context, "PUFF", getNextPuffTime())
+                } else {
+                    cancelAlarm(context, "PUFF")
+                }
+            }
+        )
+
+        AlertToggleCard(
+            title = "Mondo Chick Alert",
+            schedule = "Triggers at :55 (5m before hourly spawn)",
+            nextTriggerLabel = "Next alert in ${formatCountdown(nextMondoRem)}",
+            enabled = mondoEnabled,
+            onToggle = { enabled ->
+                if (enabled) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                        if (!alarmManager.canScheduleExactAlarms()) {
+                            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                data = "package:${context.packageName}".toUri()
+                            }
+                            context.startActivity(intent)
+                            return@AlertToggleCard
+                        }
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+
+                mondoEnabled = enabled
+                prefs.edit { putBoolean("mondo_enabled", enabled) }
+                if (enabled) {
+                    scheduleAlarm(context, "MONDO", getNextMondoTime())
+                } else {
+                    cancelAlarm(context, "MONDO")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun AlertToggleCard(
+    title: String,
+    schedule: String,
+    nextTriggerLabel: String,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    PanelCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
+                    if (enabled) {
+                        StatusBadge(
+                            text = "ON",
+                            textColor = StatusReady,
+                            containerColor = StatusReadyContainer
+                        )
+                    }
+                }
+                Text(
+                    text = schedule,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Switch(
+                checked = enabled,
+                onCheckedChange = onToggle
             )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Puff Switch
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Puff Alert", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("Notifies at XX:10 & XX:40 (5m before spawn)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                }
-                Switch(
-                    checked = puffEnabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                                if (!alarmManager.canScheduleExactAlarms()) {
-                                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                        data = "package:${context.packageName}".toUri()
-                                    }
-                                    context.startActivity(intent)
-                                    return@Switch
-                                }
-                            }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        }
-
-                        puffEnabled = enabled
-                        prefs.edit { putBoolean("puff_enabled", enabled) }
-                        if (enabled) {
-                            scheduleAlarm(context, "PUFF", getNextPuffTime())
-                        } else {
-                            cancelAlarm(context, "PUFF")
-                        }
-                    }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Mondo Switch
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Mondo Chick Alert", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("Notifies at XX:55 (5m before spawn)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                }
-                Switch(
-                    checked = mondoEnabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                                if (!alarmManager.canScheduleExactAlarms()) {
-                                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                        data = "package:${context.packageName}".toUri()
-                                    }
-                                    context.startActivity(intent)
-                                    return@Switch
-                                }
-                            }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        }
-
-                        mondoEnabled = enabled
-                        prefs.edit { putBoolean("mondo_enabled", enabled) }
-                        if (enabled) {
-                            scheduleAlarm(context, "MONDO", getNextMondoTime())
-                        } else {
-                            cancelAlarm(context, "MONDO")
-                        }
-                    }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            Box(modifier = Modifier.fillMaxWidth()) {
-                MacroButton(
-                    text = "← Back",
-                    onClick = { onNavigate("menu") },
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = nextTriggerLabel,
+            style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle).copy(
+                fontWeight = FontWeight.Medium
+            ),
+            color = if (enabled) MaterialTheme.colorScheme.primary else TextMuted
+        )
     }
 }

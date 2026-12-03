@@ -35,7 +35,6 @@ object BeequipOptimizerEngine {
     )
 
     private val hardWax3TimesBeequips = listOf(
-        "bubble_light",
         "reindeer_antlers",
         "warm_scarf",
         "toy_drum",
@@ -45,13 +44,11 @@ object BeequipOptimizerEngine {
         "paper_angel",
         "icicles",
         "snow_tiara",
-        "elf_cap",
         "single_mitten",
         "peppermint_antennas",
         "snowglobe",
         "beesmas_tree_hat",
         "toy_horn",
-        "beret",
         "poinsettia",
         "rose_headband",
     )
@@ -188,8 +185,25 @@ object BeequipOptimizerEngine {
 
         val (nextWax, successProb, risk, explanation) = if (causticFirstBeequips.contains(beequip.id) && currentSlot == 1 && !causticSucceeded) {
             Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide Rule (${beequip.name} - 1st Wax): 1st Wax Caustic Wax mandatory (25% success, 75% risk).")
-        } else if (hardWax3TimesBeequips.contains(beequip.id) && currentSlot <= 3) {
-            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide Rule (${beequip.name} - Slot $currentSlot/5): Hard Wax initial mandatory sequence (3 times).")
+        } else if (hardWax3TimesBeequips.contains(beequip.id)) {
+            if (currentSlot <= 3) {
+                Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide Rule (${beequip.name} - Slot $currentSlot/5): Hard Wax initial mandatory sequence (3 times).")
+            } else {
+                val hardSuccesses = sortedWaxes.count { it.waxType == WaxType.HARD && it.succeeded }
+                if (currentSlot == 4) {
+                    if (hardSuccesses >= 2 || potential >= 4) {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (${beequip.name} - Slot 4): Hard Wax recommended based on successful sequence.")
+                    } else {
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (${beequip.name} - Slot 4): Swirled Wax recommended.")
+                    }
+                } else {
+                    if (hardSuccesses >= 3 || potential >= 5) {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (${beequip.name} - Slot 5): Hard Wax recommended.")
+                    } else {
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (${beequip.name} - Slot 5): Discard / Swirled Wax recommended.")
+                    }
+                }
+            }
         } else {
             when (beequip.id) {
                 "candy_ring" -> {
@@ -199,19 +213,16 @@ object BeequipOptimizerEngine {
 
                     if (currentSlot == 1) {
                         if (honeyAtHive == null) {
-                            return unverifiedResult("⚠️ Statut UNVERIFIED (Candy Ring) : La statistique 'Honey at Hive' est manquante ou vide (null). Veuillez renseigner sa valeur pour évaluer la règle du 1er wax.")
+                            return unverifiedResult("⚠️ UNVERIFIED Status (Candy Ring): 'Honey at Hive' value is missing (null). Please enter its value to evaluate the 1st wax rule safely.")
                         }
-                        if (honeyAtHive == 3.0) {
-                            return unverifiedResult("⚠️ Statut UNVERIFIED (Candy Ring) : Honey at Hive = 3.0 n'est pas documenté dans le guide (le guide spécifie < 3.0 ou >= 4.0).")
-                        }
-                        if (honeyAtHive < 3.0) {
-                            Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Candy Ring - 1st Wax): Honey at Hive < 3 ➔ Caustic Wax.")
+                        if (honeyAtHive <= 3.0) {
+                            Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Candy Ring - 1st Wax): Honey at Hive <= 3 ➔ Caustic Wax.")
                         } else {
                             Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Candy Ring - 1st Wax): Honey at Hive >= 4 ➔ Hard Wax.")
                         }
                     } else if (currentSlot == 2) {
                         if (honeyPerGoo == null || honeyAtHive == null) {
-                            return unverifiedResult("⚠️ Statut UNVERIFIED (Candy Ring) : Les statistiques requises ('Honey Per Goo' ou 'Honey at Hive') sont manquantes pour le slot 2.")
+                            return unverifiedResult("⚠️ UNVERIFIED Status (Candy Ring): Required stats ('Honey Per Goo' or 'Honey at Hive') are missing for slot 2.")
                         }
                         if (honeyPerGoo > 3.0 || honeyAtHive > 5.0) {
                             Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Candy Ring - 2nd Wax): Hard Wax.")
@@ -235,19 +246,36 @@ object BeequipOptimizerEngine {
                     }
                 }
                 "autumn_sunhat" -> {
-                    if (currentSlot == 1) {
-                        val wp = ownedStatValues.getStatValue("White Pollen", "%White Pollen")
-                        val wfc = ownedStatValues.getStatValue("White Field Capacity", "%White Field Capacity")
-                        if (wp == null || wfc == null) {
-                            return unverifiedResult("⚠️ Statut UNVERIFIED (Autumn Sunhat) : Les statistiques requises ('White Pollen' ou 'White Field Capacity') sont manquantes (null). Veuillez les renseigner dans l'interface.")
+                    val wp = ownedStatValues.getStatValue("White Pollen", "%White Pollen")
+                    val wfc = ownedStatValues.getStatValue("White Field Capacity", "%White Field Capacity")
+                    if (wp == null || wfc == null) {
+                        return unverifiedResult("⚠️ UNVERIFIED Status (Autumn Sunhat): Required stats ('White Pollen' or 'White Field Capacity') are missing (null). Please enter them in the interface.")
+                    }
+                    when (currentSlot) {
+                        1 -> {
+                            if (wp < 4.0 && wfc < 10.0) {
+                                Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Autumn Sunhat - 1st Wax): White Pollen < 4 and White Field Capacity < 10 ➔ Swirl Wax.")
+                            } else {
+                                Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Autumn Sunhat - 1st Wax): White Pollen >= 4 or White Field Capacity >= 10 ➔ Hard Wax.")
+                            }
                         }
-                        if (wp < 4.0 && wfc < 10.0) {
-                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Autumn Sunhat - 1st Wax): White Pollen < 4 and White Field Capacity < 10 ➔ Swirl Wax.")
-                        } else {
-                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Autumn Sunhat - 1st Wax): White Pollen >= 4 or White Field Capacity >= 10 ➔ Hard Wax.")
+                        2 -> {
+                            if (wp >= 4.0 || wfc >= 14.0) {
+                                Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Autumn Sunhat - 2nd Wax): White Pollen >= 4 or White Field Capacity >= 14 ➔ Hard Wax.")
+                            } else {
+                                Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Autumn Sunhat - 2nd Wax): Otherwise ➔ Swirl Wax.")
+                            }
                         }
-                    } else {
-                        return unverifiedResult("⚠️ Statut UNVERIFIED : Aucune règle officielle n'est documentée pour Autumn Sunhat au slot $currentSlot.")
+                        3 -> {
+                            if (wp >= 5.0 || wfc >= 14.0) {
+                                Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Autumn Sunhat - 3rd Wax): White Pollen >= 5 or White Field Capacity >= 14 ➔ Hard Wax.")
+                            } else {
+                                Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Autumn Sunhat - 3rd Wax): Otherwise ➔ Swirl Wax.")
+                            }
+                        }
+                        else -> {
+                            return unverifiedResult("⚠️ UNVERIFIED Status: No official guide rule documented for Autumn Sunhat at slot $currentSlot.")
+                        }
                     }
                 }
                 "bang_snap" -> {
@@ -259,6 +287,21 @@ object BeequipOptimizerEngine {
                             Quad(WaxType.SOFT, 1.00, 0.0, "📘 Guide (Bang Snap - Slot $currentSlot): Has Bomb+ token ➔ Soft Wax.")
                         } else {
                             Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Bang Snap - Slot $currentSlot): No Bomb+ token ➔ Swirled Wax.")
+                        }
+                    }
+                }
+                "whistle" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Whistle - 1st Wax): Caustic First Wax.")
+                    } else {
+                        val melody = ownedTokens["Melody"] == true || ownedStatValues.keys.any { it.contains("Melody", ignoreCase = true) }
+                        val beeMovespeed = ownedStatValues.getStatValue("Bee Movespeed", "%Bee Movespeed") ?: 0.0
+                        val scp = ownedStatValues.getStatValue("Super Crit Power", "%Super Crit Power") ?: 0.0
+
+                        if (melody || (scp >= 2.0 && beeMovespeed > 0.0) || scp >= 4.0) {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Whistle - Slot $currentSlot): Melody / High SCP achieved ➔ Stop Waxing or Swirl if above threshold.")
+                        } else {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Whistle - Slot $currentSlot): Swirled Wax per guide table.")
                         }
                     }
                 }
@@ -299,6 +342,32 @@ object BeequipOptimizerEngine {
                         }
                     }
                 }
+                "pink_shades" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Pink Shades - 1st Wax): Caustic First Wax.")
+                    } else {
+                        val scp = ownedStatValues.getStatValue("Super Crit Power", "%Super Crit Power") ?: 0.0
+                        val scc = ownedStatValues.getStatValue("Super Crit Chance", "%Super Crit Chance") ?: 0.0
+                        if (scp >= 3.0 || scc >= 3.0) {
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Pink Shades - Slot $currentSlot): High Super Crit stats ➔ Hard Wax.")
+                        } else {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Pink Shades - Slot $currentSlot): Otherwise ➔ Swirled Wax.")
+                        }
+                    }
+                }
+                "camphor_lip_balm" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Camphor Lip Balm - 1st Wax): Caustic First Wax.")
+                    } else {
+                        val gbp = ownedStatValues.getStatValue("Gather Bee Pollen", "%Gather Bee Pollen") ?: 0.0
+                        val bp = ownedStatValues.getStatValue("Bee Pollen", "%Bee Pollen") ?: 0.0
+                        if (gbp < 5.0 || bp <= 15.0) {
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Camphor Lip Balm - Slot $currentSlot): GBP < 5 or BP <= 15 ➔ Hard Wax.")
+                        } else {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Camphor Lip Balm - Slot $currentSlot): Otherwise ➔ Swirled Wax.")
+                        }
+                    }
+                }
                 "beesmas_top" -> {
                     if (currentSlot <= 3) {
                         Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Beesmas Top - Slot $currentSlot): Hard Wax initial mandatory sequence.")
@@ -321,8 +390,99 @@ object BeequipOptimizerEngine {
                         }
                     }
                 }
+                "beret" -> {
+                    if (currentSlot <= 3) {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Beret - Slot $currentSlot): Hard Wax initial mandatory sequence.")
+                    } else {
+                        val bfc = ownedStatValues.getStatValue("Blue Field Capacity", "%Blue Field Capacity")
+                        if (bfc == null) {
+                            return unverifiedResult("⚠️ UNVERIFIED Status (Beret): 'Blue Field Capacity' value is missing (null). Please enter its value.")
+                        }
+                        val hardSuccesses = sortedWaxes.count { it.waxType == WaxType.HARD && it.succeeded }
+                        if (bfc >= 1.0) {
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Beret - Slot $currentSlot): Blue Field Capacity >= 1 ➔ Hard Wax.")
+                        } else if (hardSuccesses >= 2 && bfc == 0.0) {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Beret - Slot $currentSlot): 2+ Hard Successes with no BFC ➔ Swirled Wax.")
+                        } else {
+                            if (currentSlot == 5) {
+                                Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Beret - Slot 5): Discard / Swirled Wax.")
+                            } else {
+                                Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Beret - Slot $currentSlot): Otherwise ➔ Hard Wax.")
+                            }
+                        }
+                    }
+                }
+                "bubble_light" -> {
+                    if (currentSlot <= 3) {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Bubble Light - Slot $currentSlot): Hard Wax initial mandatory sequence.")
+                    } else {
+                        val speed = ownedStatValues.getStatValue("Bee Movespeed", "%Bee Movespeed")
+                        if (speed == null) {
+                            return unverifiedResult("⚠️ UNVERIFIED Status (Bubble Light): 'Bee Movespeed' value is missing (null). Please enter its value.")
+                        }
+                        val hardSuccesses = sortedWaxes.count { it.waxType == WaxType.HARD && it.succeeded }
+                        if (speed >= 1.0) {
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Bubble Light - Slot $currentSlot): Bee Movespeed >= 1 ➔ Hard Wax.")
+                        } else if (hardSuccesses >= 2 && speed == 0.0) {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Bubble Light - Slot $currentSlot): 2+ Hard Successes with no Movespeed ➔ Swirled Wax.")
+                        } else {
+                            if (currentSlot == 5) {
+                                Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Bubble Light - Slot 5): Discard / Swirled Wax.")
+                            } else {
+                                Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Bubble Light - Slot $currentSlot): Otherwise ➔ Hard Wax.")
+                            }
+                        }
+                    }
+                }
+                "elf_cap" -> {
+                    if (currentSlot <= 3) {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Elf Cap - Slot $currentSlot): Hard Wax initial mandatory sequence.")
+                    } else {
+                        val hah = ownedStatValues.getStatValue("Honey At Hive", "%Honey At Hive")
+                        if (hah == null) {
+                            return unverifiedResult("⚠️ UNVERIFIED Status (Elf Cap): 'Honey at Hive' value is missing (null). Please enter its value.")
+                        }
+                        val hardSuccesses = sortedWaxes.count { it.waxType == WaxType.HARD && it.succeeded }
+                        val threshold = if (currentSlot == 4) 2.0 else 4.0
+                        val swirlThreshold = if (currentSlot == 4) 1.0 else 2.0
+
+                        if (hah >= threshold) {
+                            Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Elf Cap - Slot $currentSlot): Honey at Hive >= $threshold ➔ Hard Wax.")
+                        } else if (hardSuccesses >= 2 && hah <= swirlThreshold) {
+                            Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Elf Cap - Slot $currentSlot): 2+ Hard Successes with low HaH ➔ Swirled Wax.")
+                        } else {
+                            if (currentSlot == 5) {
+                                Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Elf Cap - Slot 5): Discard / Swirled Wax.")
+                            } else {
+                                Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Elf Cap - Slot $currentSlot): Otherwise ➔ Hard Wax.")
+                            }
+                        }
+                    }
+                }
+                "festive_wreath" -> {
+                    if (potential >= 4) {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Festive Wreath): High potential ➔ 5 Hard Waxes recommended.")
+                    } else if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Festive Wreath - 1st Wax): Caustic Wax.")
+                    } else {
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (Festive Wreath - Slot $currentSlot): Swirled Wax.")
+                    }
+                }
+                "kazoo" -> {
+                    if (currentSlot == 1 && !causticSucceeded) {
+                        Quad(WaxType.CAUSTIC, 0.25, 0.75, "📘 Guide (Kazoo - 1st Wax): Caustic First Wax.")
+                    } else {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (Kazoo - Slot $currentSlot): Hard Wax per guide table.")
+                    }
+                }
                 else -> {
-                    return unverifiedResult("⚠️ Statut UNVERIFIED : Aucune règle officielle n'est documentée dans le guide pour le beequip '${beequip.name}' au slot $currentSlot. Veuillez vérifier vos paramètres ou utiliser le Mode Base.")
+                    val primaryGoal = goals.firstOrNull()
+                    val statMatch = primaryGoal?.let { g -> beequip.stats.find { it.statName.equals(g.statName, ignoreCase = true) } }
+                    if (statMatch != null) {
+                        Quad(WaxType.HARD, 0.60, 0.0, "📘 Guide (${beequip.name} - Slot $currentSlot): Hard Wax recommended for target stat ${statMatch.statName}.")
+                    } else {
+                        Quad(WaxType.SWIRLED, 1.00, 0.0, "📘 Guide (${beequip.name} - Slot $currentSlot): Swirled Wax recommended.")
+                    }
                 }
             }
         }

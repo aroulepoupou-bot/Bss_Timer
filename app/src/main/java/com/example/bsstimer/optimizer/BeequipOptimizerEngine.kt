@@ -217,36 +217,35 @@ object BeequipOptimizerEngine {
             "autumn_sunhat" -> {
                 val wp = ownedStatValues.getStatValue("hive_bonus", "White Pollen") ?: 0.0
                 val wfc = ownedStatValues.getStatValue("hive_bonus", "White Field Capacity") ?: 0.0
-                when (currentSlot) {
-                    1 -> if (wp < 4.0 && wfc < 10.0) {
-                        swirl("Guide (Autumn Sunhat - Slot 1): White Pollen < 4 and White Field Capacity < 10 -> Swirl until 4+ WP or 10+ WFC.")
-                    } else {
-                        hard("Guide (Autumn Sunhat - Slot 1): White Pollen >= 4 or White Field Capacity >= 10 -> Hard Wax.")
-                    }
-                    2 -> if (wp >= 4.0 || wfc >= 14.0) {
-                        hard("Guide (Autumn Sunhat - Slot 2): White Pollen >= 4 or White Field Capacity >= 14 -> Hard Wax.")
-                    } else {
-                        swirl("Guide (Autumn Sunhat - Slot 2): Below 4 WP and 14 WFC -> Swirl.")
-                    }
-                    3 -> if (wp >= 5.0 || wfc >= 14.0) {
-                        hard("Guide (Autumn Sunhat - Slot 3): White Pollen >= 5 or White Field Capacity >= 14 -> Hard Wax.")
-                    } else {
-                        swirl("Guide (Autumn Sunhat - Slot 3): Below 5 WP and 14 WFC -> Swirl.")
-                    }
-                    else -> {
-                        val startedHardOnly = sortedWaxes.isNotEmpty() && sortedWaxes.all { it.waxType == WaxType.HARD }
-                        if (wp >= 4.0 || wfc >= 10.0 || startedHardOnly) {
-                            hard("Guide (Autumn Sunhat - Slot $currentSlot): Continue Hard Waxing (5 Hard Waxes / post-threshold route).")
+                if (currentSlot == 1 && !causticSucceeded) {
+                    caustic("Guide (Autumn Sunhat - Slot 1): 1st Wax Caustic Wax mandatory.")
+                } else {
+                    when (currentSlot) {
+                        2 -> if (wp >= 4.0 || wfc >= 14.0) {
+                            hard("Guide (Autumn Sunhat - Slot 2): White Pollen >= 4 or White Field Capacity >= 14 -> Hard Wax.")
                         } else {
-                            swirl("Guide (Autumn Sunhat - Slot $currentSlot): Below 4 WP and 10 WFC -> Swirl until 4+ WP or 10+ WFC.")
+                            swirl("Guide (Autumn Sunhat - Slot 2): Below 4 WP and 14 WFC -> Swirl.")
+                        }
+                        3 -> if (wp >= 5.0 || wfc >= 14.0) {
+                            hard("Guide (Autumn Sunhat - Slot 3): White Pollen >= 5 or White Field Capacity >= 14 -> Hard Wax.")
+                        } else {
+                            swirl("Guide (Autumn Sunhat - Slot 3): Below 5 WP and 14 WFC -> Swirl.")
+                        }
+                        else -> {
+                            val startedHardOnly = sortedWaxes.isNotEmpty() && sortedWaxes.all { it.waxType == WaxType.HARD }
+                            if (wp >= 4.0 || wfc >= 10.0 || startedHardOnly) {
+                                hard("Guide (Autumn Sunhat - Slot $currentSlot): Continue Hard Waxing (5 Hard Waxes / post-threshold route).")
+                            } else {
+                                swirl("Guide (Autumn Sunhat - Slot $currentSlot): Below 4 WP and 10 WFC -> Swirl until 4+ WP or 10+ WFC.")
+                            }
                         }
                     }
                 }
             }
 
             "bandage" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Bandage - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Bandage - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val beeAttackHive = ownedStatValues.getStatValue("hive_bonus", "Bee Attack") ?: 0.0
                     if (beeAttackHive > 0.0) {
@@ -258,8 +257,8 @@ object BeequipOptimizerEngine {
             }
 
             "bang_snap" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Bang Snap - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Bang Snap - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val hasBombPlus = hasToken(ownedTokens, ownedStatValues, "Bomb+")
                     if (hasBombPlus) {
@@ -271,8 +270,8 @@ object BeequipOptimizerEngine {
             }
 
             "bead_lizard" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Bead Lizard - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Bead Lizard - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val hasTokenLink = hasToken(ownedTokens, ownedStatValues, "Token Link")
                     if (hasTokenLink) {
@@ -344,8 +343,8 @@ object BeequipOptimizerEngine {
             }
 
             "camphor_lip_balm" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Camphor Lip Balm - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Camphor Lip Balm - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val gbp = ownedStatValues.getStatValue("hive_bonus", "Gold Bubble Pollen") ?: 0.0
                     val bp = ownedStatValues.getStatValue("hive_bonus", "Bubble Pollen") ?: 0.0
@@ -415,8 +414,8 @@ object BeequipOptimizerEngine {
             }
 
             "charm_bracelet" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Charm Bracelet - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Charm Bracelet - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val hasMelody = hasToken(ownedTokens, ownedStatValues, "Melody")
                     if (hasMelody) {
@@ -428,8 +427,8 @@ object BeequipOptimizerEngine {
             }
 
             "demon_talisman" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Demon Talisman - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Demon Talisman - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val hasInferno = hasToken(ownedTokens, ownedStatValues, "Inferno")
                     val scp = ownedStatValues.getStatValue("hive_bonus", "Super-Crit Power", "Super Crit Power") ?: 0.0
@@ -466,8 +465,8 @@ object BeequipOptimizerEngine {
                 when {
                     md >= 8.0 && ar >= 1.0 && potential >= 4 ->
                         hard("Guide (Festive Wreath - Slot $currentSlot): 8+ Mark Duration, 1+ Ability Rate, 4+ Pot -> 5 Hard Waxes (do not Swirl).")
-                    currentSlot == 1 && !causticSucceeded ->
-                        caustic("Guide (Festive Wreath - Slot 1): 1st Wax Caustic Wax.")
+                    !causticSucceeded ->
+                        caustic("Guide (Festive Wreath - Slot $currentSlot): Caustic Wax mandatory.")
                     hah <= 0.0 ->
                         swirl("Guide (Festive Wreath - Slot $currentSlot): No Honey at Hive -> Swirl until HaH.")
                     hah < 3.0 && potential < 5 ->
@@ -488,8 +487,8 @@ object BeequipOptimizerEngine {
             }
 
             "kazoo" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Kazoo - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Kazoo - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val cp = ownedStatValues.getStatValue("hive_bonus", "Critical Power") ?: 0.0
                     val scp = ownedStatValues.getStatValue("hive_bonus", "Super-Crit Power", "Super Crit Power") ?: 0.0
@@ -515,8 +514,8 @@ object BeequipOptimizerEngine {
             }
 
             "lei" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Lei - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Lei - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val hasBoost = hasToken(ownedTokens, ownedStatValues, "Boost", "Red Boost", "Blue Boost")
                     if (hasBoost) {
@@ -547,8 +546,8 @@ object BeequipOptimizerEngine {
             }
 
             "paperclip" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Paperclip - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Paperclip - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val hasTokenLink = hasToken(ownedTokens, ownedStatValues, "Token Link")
                     val bap = ownedStatValues.getStatValue("hive_bonus", "Bee Ability Pollen") ?: 0.0
@@ -592,8 +591,8 @@ object BeequipOptimizerEngine {
             }
 
             "pink_shades" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Pink Shades - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Pink Shades - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val focus = hasToken(ownedTokens, ownedStatValues, "Focus")
                     val scp = ownedStatValues.getStatValue("hive_bonus", "Super-Crit Power", "Super Crit Power") ?: 0.0
@@ -729,8 +728,8 @@ object BeequipOptimizerEngine {
             }
 
             "smiley_sticker" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Smiley Sticker - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Smiley Sticker - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val hasHoneyMark = hasToken(ownedTokens, ownedStatValues, "Honey Mark")
                     if (hasHoneyMark) {
@@ -779,17 +778,14 @@ object BeequipOptimizerEngine {
                 val ba = ownedStatValues.getStatValue("hive_bonus", "Bee Attack") ?: 0.0
                 val startedCaustic = sortedWaxes.firstOrNull()?.waxType == WaxType.CAUSTIC
                 when {
+                    !causticSucceeded && (rba >= 3.0 || potential >= 5) -> {
+                        caustic("Guide (Thumbtack - Slot $currentSlot): Caustic Wax mandatory.")
+                    }
                     rba >= 3.0 -> {
-                        if (currentSlot == 1 && !causticSucceeded) {
-                            caustic("Guide (Thumbtack - Slot 1): 3 Red Bee Attack base -> 1st Wax Caustic Wax (or Hard Wax x5 if playing safe).")
-                        } else {
-                            hard("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack -> Hard Wax.")
-                        }
+                        hard("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack -> Hard Wax.")
                     }
                     potential >= 5 && (currentSlot == 1 || startedCaustic) -> {
-                        if (currentSlot == 1 && !causticSucceeded) {
-                            caustic("Guide (Thumbtack 5★ - Slot 1): < 3 RBA at 5 Potential -> 1st Wax Caustic Wax.")
-                        } else if (ba > 0.0) {
+                        if (ba > 0.0) {
                             hard("Guide (Thumbtack 5★ - Slot $currentSlot): Bee Attack landed -> Hard Wax.")
                         } else {
                             swirl("Guide (Thumbtack 5★ - Slot $currentSlot): Bee Attack did not land -> Swirl.")
@@ -843,8 +839,8 @@ object BeequipOptimizerEngine {
             }
 
             "whistle" -> {
-                if (currentSlot == 1 && !causticSucceeded) {
-                    caustic("Guide (Whistle - Slot 1): 1st Wax Caustic Wax mandatory.")
+                if (!causticSucceeded) {
+                    caustic("Guide (Whistle - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
                     val melody = hasToken(ownedTokens, ownedStatValues, "Melody")
                     val bms = ownedStatValues.getStatValue("hive_bonus", "Bee Movespeed") ?: 0.0
@@ -1012,9 +1008,7 @@ object BeequipOptimizerEngine {
             val normK = normalizeStatName(k)
             norms.any { norm -> normK == norm || normK.contains(norm) }
         }
-        if (inTokens) return true
-
-        return ownedStatValues.entries.any { (k, value) ->
+        return inTokens || ownedStatValues.entries.any { (k, value) ->
             if (value == null || value <= 0.0) return@any false
             val normK = normalizeStatName(k)
             norms.any { norm -> normK == norm || normK.contains(norm) }

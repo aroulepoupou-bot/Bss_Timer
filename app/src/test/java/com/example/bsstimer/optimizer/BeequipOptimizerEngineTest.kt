@@ -288,7 +288,7 @@ class BeequipOptimizerEngineTest {
         val beequip = dummyBeequip("autumn_sunhat", "Autumn Sunhat")
         val goals = listOf(UserStatGoal("White Pollen", 1, false))
 
-        val resSwirl = BeequipOptimizerEngine.optimize(
+        val resCaustic1 = BeequipOptimizerEngine.optimize(
             beequip = beequip,
             appliedWaxes = emptyList(),
             goals = goals,
@@ -297,10 +297,10 @@ class BeequipOptimizerEngineTest {
             potential = 4,
             useGuideRules = true
         )
-        assertEquals(OptimizationStatus.VERIFIED, resSwirl.status)
-        assertEquals(WaxType.SWIRLED, resSwirl.nextRecommendedWax)
+        assertEquals(OptimizationStatus.VERIFIED, resCaustic1.status)
+        assertEquals(WaxType.CAUSTIC, resCaustic1.nextRecommendedWax)
 
-        val resHard = BeequipOptimizerEngine.optimize(
+        val resCaustic2 = BeequipOptimizerEngine.optimize(
             beequip = beequip,
             appliedWaxes = emptyList(),
             goals = goals,
@@ -309,8 +309,8 @@ class BeequipOptimizerEngineTest {
             potential = 4,
             useGuideRules = true
         )
-        assertEquals(OptimizationStatus.VERIFIED, resHard.status)
-        assertEquals(WaxType.HARD, resHard.nextRecommendedWax)
+        assertEquals(OptimizationStatus.VERIFIED, resCaustic2.status)
+        assertEquals(WaxType.CAUSTIC, resCaustic2.nextRecommendedWax)
     }
 
     @Test
@@ -500,7 +500,7 @@ class BeequipOptimizerEngineTest {
 
         val sunhat = dummyBeequip("autumn_sunhat", "Autumn Sunhat")
         val res2 = BeequipOptimizerEngine.optimize(sunhat, emptyList(), listOf(UserStatGoal("White Pollen", 1, false)), mapOf("White Pollen" to 2.0, "White Field Capacity" to 5.0), emptyMap(), 4, true)
-        assertEquals(WaxType.SWIRLED, res2.nextRecommendedWax)
+        assertEquals(WaxType.CAUSTIC, res2.nextRecommendedWax)
 
         val bangSnap = dummyBeequip("bang_snap", "Bang Snap")
         val res3 = BeequipOptimizerEngine.optimize(bangSnap, listOf(AppliedWaxSlot(1, WaxType.CAUSTIC, true)), listOf(UserStatGoal("Bomb Pollen", 1, false)), emptyMap(), mapOf("+Pool: Bomb+" to true), 4, true)
@@ -648,12 +648,15 @@ class BeequipOptimizerEngineTest {
         )
 
         // 1. Autumn Sunhat (slots 1-5)
-        assertEquals(WaxType.SWIRLED, runGuide("autumn_sunhat", emptyList(), mapOf("hive_bonus_%White Pollen" to 2.0, "hive_bonus_%White Field Capacity" to 8.0)).nextRecommendedWax)
-        assertEquals(WaxType.HARD, runGuide("autumn_sunhat", emptyList(), mapOf("hive_bonus_%White Pollen" to 4.0, "hive_bonus_%White Field Capacity" to 5.0)).nextRecommendedWax)
+        assertEquals(WaxType.CAUSTIC, runGuide("autumn_sunhat", emptyList(), mapOf("hive_bonus_%White Pollen" to 0.0, "hive_bonus_%White Field Capacity" to 0.0)).nextRecommendedWax)
+        assertEquals(WaxType.CAUSTIC, runGuide("autumn_sunhat", emptyList()).nextRecommendedWax)
+        assertEquals(WaxType.CAUSTIC, runGuide("autumn_sunhat", emptyList(), mapOf("hive_bonus_%White Pollen" to 2.0, "hive_bonus_%White Field Capacity" to 8.0)).nextRecommendedWax)
+        assertEquals(WaxType.HARD, runGuide("autumn_sunhat", caustic1, mapOf("hive_bonus_%White Pollen" to 4.0, "hive_bonus_%White Field Capacity" to 5.0)).nextRecommendedWax)
         assertEquals(WaxType.HARD, runGuide("autumn_sunhat", hard3, mapOf("hive_bonus_%White Pollen" to 2.0, "hive_bonus_%White Field Capacity" to 5.0)).nextRecommendedWax)
 
         // 2. Bandage (Bee Attack hive bonus vs bee_stat isolation)
         assertEquals(WaxType.CAUSTIC, runGuide("bandage").nextRecommendedWax)
+        assertEquals(WaxType.CAUSTIC, runGuide("bandage", listOf(slot(1, WaxType.HARD, true))).nextRecommendedWax)
         assertEquals(WaxType.SWIRLED, runGuide("bandage", caustic1, mapOf("bee_stat_%Bee Attack" to 5.0, "bee_stat_+Bee Attack" to 1.0)).nextRecommendedWax)
         assertNull(runGuide("bandage", caustic1, mapOf("hive_bonus_xBee Attack" to 1.01)).nextRecommendedWax)
 
@@ -802,7 +805,9 @@ class BeequipOptimizerEngineTest {
         // 31. Toy Drum
         assertEquals(WaxType.HARD, runGuide("toy_drum", hard3, mapOf("hive_bonus_%Bee Ability Pollen" to 2.0)).nextRecommendedWax)
         assertEquals(WaxType.SWIRLED, runGuide("toy_drum", hard3, mapOf("hive_bonus_%Bee Ability Pollen" to 1.0)).nextRecommendedWax)
-        assertNull(runGuide("toy_drum", hard4, mapOf("hive_bonus_%Bee Ability Pollen" to 2.0), pot = 5).nextRecommendedWax)
+        assertEquals(WaxType.SWIRLED, runGuide("toy_drum", hard4, mapOf("hive_bonus_%Bee Ability Pollen" to 2.0), pot = 5).nextRecommendedWax)
+        val hard1Success3Fails = listOf(slot(1, WaxType.HARD, true), slot(2, WaxType.HARD, false), slot(3, WaxType.HARD, false), slot(4, WaxType.HARD, false))
+        assertNull(runGuide("toy_drum", hard1Success3Fails, mapOf("hive_bonus_%Bee Ability Pollen" to 2.0), pot = 5).nextRecommendedWax)
 
         // 32. Toy Horn
         assertEquals(WaxType.HARD, runGuide("toy_horn", hard3, mapOf("hive_bonus_%Bee Ability Pollen" to 1.0)).nextRecommendedWax)

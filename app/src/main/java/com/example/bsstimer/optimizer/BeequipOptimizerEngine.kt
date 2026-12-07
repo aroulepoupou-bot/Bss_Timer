@@ -32,6 +32,7 @@ object BeequipOptimizerEngine {
         ownedTokens: Map<String, Boolean> = emptyMap(),
         potential: Int = 0,
         useGuideRules: Boolean = false,
+        strategyChoice: String? = null,
     ): OptimizationResult {
         if (useGuideRules && excludedBeequips.contains(beequip.id)) {
             return OptimizationResult(
@@ -215,25 +216,30 @@ object BeequipOptimizerEngine {
 
         val step: GuideStep = when (beequip.id) {
             "autumn_sunhat" -> {
-                val wp = ownedStatValues.getStatValue("hive_bonus", "White Pollen") ?: 0.0
-                val wfc = ownedStatValues.getStatValue("hive_bonus", "White Field Capacity") ?: 0.0
+                val wp = ownedStatValues.getStatValue("hive_bonus", "White Pollen")
+                val wfc = ownedStatValues.getStatValue("hive_bonus", "White Field Capacity")
                 if (currentSlot == 1 && !causticSucceeded) {
                     caustic("Guide (Autumn Sunhat - Slot 1): 1st Wax Caustic Wax mandatory.")
                 } else {
+                    if (wp == null && wfc == null) {
+                        return unverifiedResult("UNVERIFIED (Autumn Sunhat): 'White Pollen' or 'White Field Capacity' value is missing. Enter value (0 if none).")
+                    }
+                    val currentWp = wp ?: 0.0
+                    val currentWfc = wfc ?: 0.0
                     when (currentSlot) {
-                        2 -> if (wp >= 4.0 || wfc >= 14.0) {
+                        2 -> if (currentWp >= 4.0 || currentWfc >= 14.0) {
                             hard("Guide (Autumn Sunhat - Slot 2): White Pollen >= 4 or White Field Capacity >= 14 -> Hard Wax.")
                         } else {
                             swirl("Guide (Autumn Sunhat - Slot 2): Below 4 WP and 14 WFC -> Swirl.")
                         }
-                        3 -> if (wp >= 5.0 || wfc >= 14.0) {
+                        3 -> if (currentWp >= 5.0 || currentWfc >= 14.0) {
                             hard("Guide (Autumn Sunhat - Slot 3): White Pollen >= 5 or White Field Capacity >= 14 -> Hard Wax.")
                         } else {
                             swirl("Guide (Autumn Sunhat - Slot 3): Below 5 WP and 14 WFC -> Swirl.")
                         }
                         else -> {
                             val startedHardOnly = sortedWaxes.isNotEmpty() && sortedWaxes.all { it.waxType == WaxType.HARD }
-                            if (wp >= 4.0 || wfc >= 10.0 || startedHardOnly) {
+                            if (currentWp >= 4.0 || currentWfc >= 10.0 || startedHardOnly) {
                                 hard("Guide (Autumn Sunhat - Slot $currentSlot): Continue Hard Waxing (5 Hard Waxes / post-threshold route).")
                             } else {
                                 swirl("Guide (Autumn Sunhat - Slot $currentSlot): Below 4 WP and 10 WFC -> Swirl until 4+ WP or 10+ WFC.")
@@ -247,7 +253,10 @@ object BeequipOptimizerEngine {
                 if (!causticSucceeded) {
                     caustic("Guide (Bandage - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
-                    val beeAttackHive = ownedStatValues.getStatValue("hive_bonus", "Bee Attack") ?: 0.0
+                    val beeAttackHive = ownedStatValues.getStatValue("hive_bonus", "Bee Attack")
+                    if (beeAttackHive == null) {
+                        return unverifiedResult("UNVERIFIED (Bandage): 'Bee Attack' hive bonus value is missing. Enter value (0 if none).")
+                    }
                     if (beeAttackHive > 0.0) {
                         stop("Guide (Bandage - Slot $currentSlot): Bee Attack Hive Bonus landed -> Stop Waxing (or optionally Caustic for +1 Bee Attack).")
                     } else {
@@ -283,26 +292,32 @@ object BeequipOptimizerEngine {
             }
 
             "beesmas_top" -> {
-                val cp = ownedStatValues.getStatValue("hive_bonus", "Critical Power") ?: 0.0
+                val cp = ownedStatValues.getStatValue("hive_bonus", "Critical Power")
                 when {
                     currentSlot <= 3 -> hard("Guide (Beesmas Top - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    currentSlot == 4 -> when {
-                        cp >= 6.0 -> hard("Guide (Beesmas Top - Slot 4): Critical Power >= 6 -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Beesmas Top - Slot 4): 2-3 Hard Wax successes with <= 5 Critical Power -> Swirl.")
-                        else -> hard("Guide (Beesmas Top - Slot 4): Otherwise -> Hard Wax.")
+                    currentSlot == 4 -> {
+                        if (cp == null) return unverifiedResult("UNVERIFIED (Beesmas Top): 'Critical Power' value is missing. Enter value (0 if none).")
+                        when {
+                            cp >= 6.0 -> hard("Guide (Beesmas Top - Slot 4): Critical Power >= 6 -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Beesmas Top - Slot 4): 2-3 Hard Wax successes with <= 5 Critical Power -> Swirl.")
+                            else -> hard("Guide (Beesmas Top - Slot 4): Otherwise -> Hard Wax.")
+                        }
                     }
-                    else -> when {
-                        cp >= 6.0 -> hard("Guide (Beesmas Top - Slot 5): Critical Power >= 6 -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Beesmas Top - Slot 5): 2-3 Hard Wax successes with <= 5 Critical Power -> Swirl.")
-                        else -> stop("Guide (Beesmas Top - Slot 5): Otherwise -> Discard (do not spend 5th wax).")
+                    else -> {
+                        if (cp == null) return unverifiedResult("UNVERIFIED (Beesmas Top): 'Critical Power' value is missing. Enter value (0 if none).")
+                        when {
+                            cp >= 6.0 -> hard("Guide (Beesmas Top - Slot 5): Critical Power >= 6 -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Beesmas Top - Slot 5): 2-3 Hard Wax successes with <= 5 Critical Power -> Swirl.")
+                            else -> stop("Guide (Beesmas Top - Slot 5): Otherwise -> Discard (do not spend 5th wax).")
+                        }
                     }
                 }
             }
 
             "beret" -> {
-                val bfc = ownedStatValues.getStatValue("hive_bonus", "Blue Field Capacity", "Blue Capacity") ?: 0.0
+                val bfc = ownedStatValues.getStatValue("hive_bonus", "Blue Field Capacity", "Blue Capacity")
                 val hasBlueBoost = hasToken(ownedTokens, ownedStatValues, "Blue Boost")
-                if (causticSucceeded && bfc < 1.0 && currentSlot >= 2) {
+                if (causticSucceeded && (bfc ?: 0.0) < 1.0 && currentSlot >= 2) {
                     if (hasBlueBoost) {
                         hard("Guide (Beret - Caustic Route Slot $currentSlot): Blue Boost present -> Hard Wax.")
                     } else {
@@ -311,33 +326,45 @@ object BeequipOptimizerEngine {
                 } else {
                     when {
                         currentSlot <= 3 -> hard("Guide (Beret - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                        currentSlot == 4 -> when {
-                            bfc >= 1.0 -> hard("Guide (Beret - Slot 4): Blue Capacity >= 1 -> Hard Wax.")
-                            hardSuccesses >= 2 -> swirl("Guide (Beret - Slot 4): 2+ Hard Wax successes with 0 Blue Capacity -> Swirl.")
-                            else -> hard("Guide (Beret - Slot 4): Otherwise -> Hard Wax.")
+                        currentSlot == 4 -> {
+                            if (bfc == null) return unverifiedResult("UNVERIFIED (Beret): 'Blue Capacity' value is missing. Enter value (0 if none).")
+                            when {
+                                bfc >= 1.0 -> hard("Guide (Beret - Slot 4): Blue Capacity >= 1 -> Hard Wax.")
+                                hardSuccesses >= 2 -> swirl("Guide (Beret - Slot 4): 2+ Hard Wax successes with 0 Blue Capacity -> Swirl.")
+                                else -> hard("Guide (Beret - Slot 4): Otherwise -> Hard Wax.")
+                            }
                         }
-                        else -> when {
-                            bfc >= 1.0 -> hard("Guide (Beret - Slot 5): Blue Capacity >= 1 -> Hard Wax.")
-                            hardSuccesses >= 2 -> swirl("Guide (Beret - Slot 5): 2+ Hard Wax successes with 0 Blue Capacity -> Swirl.")
-                            else -> stop("Guide (Beret - Slot 5): Otherwise -> Discard (do not spend 5th wax).")
+                        else -> {
+                            if (bfc == null) return unverifiedResult("UNVERIFIED (Beret): 'Blue Capacity' value is missing. Enter value (0 if none).")
+                            when {
+                                bfc >= 1.0 -> hard("Guide (Beret - Slot 5): Blue Capacity >= 1 -> Hard Wax.")
+                                hardSuccesses >= 2 -> swirl("Guide (Beret - Slot 5): 2+ Hard Wax successes with 0 Blue Capacity -> Swirl.")
+                                else -> stop("Guide (Beret - Slot 5): Otherwise -> Discard (do not spend 5th wax).")
+                            }
                         }
                     }
                 }
             }
 
             "bubble_light" -> {
-                val speed = ownedStatValues.getStatValue("hive_bonus", "Bee Movespeed") ?: 0.0
+                val speed = ownedStatValues.getStatValue("hive_bonus", "Bee Movespeed")
                 when {
                     currentSlot <= 3 -> hard("Guide (Bubble Light - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    currentSlot == 4 -> when {
-                        speed >= 1.0 -> hard("Guide (Bubble Light - Slot 4): Bee Movespeed >= 1 -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Bubble Light - Slot 4): 2-3 Hard Wax successes with 0 Bee Movespeed -> Swirl.")
-                        else -> hard("Guide (Bubble Light - Slot 4): Otherwise -> Hard Wax.")
+                    currentSlot == 4 -> {
+                        if (speed == null) return unverifiedResult("UNVERIFIED (Bubble Light): 'Bee Movespeed' value is missing. Enter value (0 if none).")
+                        when {
+                            speed >= 1.0 -> hard("Guide (Bubble Light - Slot 4): Bee Movespeed >= 1 -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Bubble Light - Slot 4): 2-3 Hard Wax successes with 0 Bee Movespeed -> Swirl.")
+                            else -> hard("Guide (Bubble Light - Slot 4): Otherwise -> Hard Wax.")
+                        }
                     }
-                    else -> when {
-                        speed >= 1.0 -> hard("Guide (Bubble Light - Slot 5): Bee Movespeed >= 1 -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Bubble Light - Slot 5): 2-3 Hard Wax successes with 0 Bee Movespeed -> Swirl.")
-                        else -> stop("Guide (Bubble Light - Slot 5): Otherwise -> Discard (do not spend 5th wax).")
+                    else -> {
+                        if (speed == null) return unverifiedResult("UNVERIFIED (Bubble Light): 'Bee Movespeed' value is missing. Enter value (0 if none).")
+                        when {
+                            speed >= 1.0 -> hard("Guide (Bubble Light - Slot 5): Bee Movespeed >= 1 -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Bubble Light - Slot 5): 2-3 Hard Wax successes with 0 Bee Movespeed -> Swirl.")
+                            else -> stop("Guide (Bubble Light - Slot 5): Otherwise -> Discard (do not spend 5th wax).")
+                        }
                     }
                 }
             }
@@ -346,15 +373,24 @@ object BeequipOptimizerEngine {
                 if (!causticSucceeded) {
                     caustic("Guide (Camphor Lip Balm - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
-                    val gbp = ownedStatValues.getStatValue("hive_bonus", "Gold Bubble Pollen") ?: 0.0
-                    val bp = ownedStatValues.getStatValue("hive_bonus", "Bubble Pollen") ?: 0.0
-                    val effectiveBp = gbp + bp
+                    val gbp = ownedStatValues.getStatValue("hive_bonus", "Gold Bubble Pollen")
+                    val bp = ownedStatValues.getStatValue("hive_bonus", "Bubble Pollen")
+                    if (gbp == null && bp == null) {
+                        return unverifiedResult("UNVERIFIED (Camphor Lip Balm): 'Gold Bubble Pollen' / 'Bubble Pollen' value is missing. Enter value (0 if none).")
+                    }
+                    val currentGbp = gbp ?: 0.0
+                    val currentBp = bp ?: 0.0
+                    val effectiveBp = currentGbp + currentBp
                     when {
-                        gbp < 5.0 -> hard("Guide (Camphor Lip Balm - Slot $currentSlot): Gold Bubble Pollen < 5 -> Hard Wax.")
-                        gbp == 5.0 && potential <= 4 && effectiveBp <= 15.0 ->
+                        currentGbp < 5.0 -> hard("Guide (Camphor Lip Balm - Slot $currentSlot): Gold Bubble Pollen < 5 -> Hard Wax.")
+                        currentGbp == 5.0 && potential <= 4 && effectiveBp <= 15.0 ->
                             hard("Guide (Camphor Lip Balm - Slot $currentSlot): 5 GBP, <= 4 Pot, and <= 15 effective BP -> Hard Wax.")
                         else ->
-                            hard("Guide (Camphor Lip Balm - Slot $currentSlot): High GBP + BP (Debug Worthy) -> Hard Wax / Debug.")
+                            hard(
+                                exp = "Guide (Camphor Lip Balm - Slot $currentSlot): High GBP + BP -> Hard Wax / Debug Wax.",
+                                debug = true,
+                                debugInfo = "Debug Worthy: High Gold Bubble Pollen + Bubble Pollen combination reaches Debug Worthy threshold."
+                            )
                     }
                 }
             }
@@ -441,48 +477,79 @@ object BeequipOptimizerEngine {
             }
 
             "elf_cap" -> {
-                val hah = ownedStatValues.getStatValue("hive_bonus", "Honey At Hive") ?: 0.0
+                val hah = ownedStatValues.getStatValue("hive_bonus", "Honey At Hive")
                 when {
                     currentSlot <= 3 -> hard("Guide (Elf Cap - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    currentSlot == 4 -> when {
-                        hah >= 2.0 -> hard("Guide (Elf Cap - Slot 4): 2+ Honey at Hive -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Elf Cap - Slot 4): 2-3 Hard Wax successes with <= 1 HaH -> Swirl.")
-                        else -> hard("Guide (Elf Cap - Slot 4): Otherwise -> Hard Wax.")
+                    currentSlot == 4 -> {
+                        if (hah == null) return unverifiedResult("UNVERIFIED (Elf Cap): 'Honey At Hive' value is missing. Enter value (0 if none).")
+                        when {
+                            hah >= 2.0 -> hard("Guide (Elf Cap - Slot 4): 2+ Honey at Hive -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Elf Cap - Slot 4): 2-3 Hard Wax successes with <= 1 HaH -> Swirl.")
+                            else -> hard("Guide (Elf Cap - Slot 4): Otherwise -> Hard Wax.")
+                        }
                     }
-                    else -> when {
-                        hah >= 4.0 -> hard("Guide (Elf Cap - Slot 5): 4+ Honey at Hive -> Hard Wax.")
-                        hah >= 2.0 -> hard("Guide (Elf Cap - Slot 5): 2-3 Honey at Hive -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Elf Cap - Slot 5): 2+ Hard Wax successes with <= 1 HaH -> Swirl.")
-                        else -> stop("Guide (Elf Cap - Slot 5): Otherwise -> Discard.")
+                    else -> {
+                        if (hah == null) return unverifiedResult("UNVERIFIED (Elf Cap): 'Honey At Hive' value is missing. Enter value (0 if none).")
+                        when {
+                            hah >= 4.0 -> hard("Guide (Elf Cap - Slot 5): 4+ Honey at Hive -> Hard Wax.")
+                            hah >= 2.0 -> hard("Guide (Elf Cap - Slot 5): 2-3 Honey at Hive -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Elf Cap - Slot 5): 2+ Hard Wax successes with <= 1 HaH -> Swirl.")
+                            else -> stop("Guide (Elf Cap - Slot 5): Otherwise -> Discard.")
+                        }
                     }
                 }
             }
 
             "festive_wreath" -> {
-                val md = ownedStatValues.getStatValue("bee_stat", "Mark Duration") ?: 0.0
-                val ar = ownedStatValues.getStatValue("bee_stat", "Ability Rate") ?: 0.0
-                val hah = ownedStatValues.getStatValue("hive_bonus", "Honey At Hive") ?: 0.0
+                val md = ownedStatValues.getStatValue("bee_stat", "Mark Duration")
+                val ar = ownedStatValues.getStatValue("bee_stat", "Ability Rate")
+                val hah = ownedStatValues.getStatValue("hive_bonus", "Honey At Hive")
                 when {
-                    md >= 8.0 && ar >= 1.0 && potential >= 4 ->
+                    md != null && ar != null && md >= 8.0 && ar >= 1.0 && potential >= 4 ->
                         hard("Guide (Festive Wreath - Slot $currentSlot): 8+ Mark Duration, 1+ Ability Rate, 4+ Pot -> 5 Hard Waxes (do not Swirl).")
                     !causticSucceeded ->
                         caustic("Guide (Festive Wreath - Slot $currentSlot): Caustic Wax mandatory.")
+                    hah == null ->
+                        return unverifiedResult("UNVERIFIED (Festive Wreath): 'Honey At Hive' value is missing. Enter value (0 if none).")
                     hah <= 0.0 ->
                         swirl("Guide (Festive Wreath - Slot $currentSlot): No Honey at Hive -> Swirl until HaH.")
                     hah < 3.0 && potential < 5 ->
                         caustic("Guide (Festive Wreath - Slot $currentSlot): 1-2 HaH and < 5 Potential -> Caustic Wax.")
-                    else ->
-                        hard("Guide (Festive Wreath - Slot $currentSlot): 3+ HaH or (1-2 HaH at 5 Pot) -> Debug Wax (or Hard Wax if no Debug Wax).")
+                    else -> {
+                        if (currentSlot == 5 && potential >= 5 && hah < 3.0) {
+                            stop(
+                                exp = "Guide (Festive Wreath - Slot 5): 5 Potential without HaH target -> Save for Turpentine.",
+                                turp = true
+                            )
+                        } else {
+                            hard(
+                                exp = "Guide (Festive Wreath - Slot $currentSlot): 3+ HaH or (1-2 HaH at 5 Pot) -> Hard Wax / Debug Wax.",
+                                debug = true,
+                                debugInfo = "Debug Worthy: 3+ Honey At Hive or 1-2 HaH at 5 Potential reaches Debug Worthy threshold."
+                            )
+                        }
+                    }
                 }
             }
 
             "icicles" -> {
-                val respawn = ownedStatValues.getStatValue("hive_bonus", "Monster Resp. Time", "Monster Respawn Time") ?: 0.0
+                val respawn = ownedStatValues.getStatValue("hive_bonus", "Monster Resp. Time", "Monster Respawn Time")
                 when {
                     currentSlot <= 3 -> hard("Guide (Icicles - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    respawn >= 1.0 -> hard("Guide (Icicles - Slot $currentSlot): 1+ Monster Respawn Time -> Hard Wax.")
-                    hardSuccesses >= 2 -> swirl("Guide (Icicles - Slot $currentSlot): 0 Monster Respawn Time and 2+ Hard Wax successes -> Swirl.")
-                    else -> hard("Guide (Icicles - Slot $currentSlot): Otherwise -> Hard Wax.")
+                    else -> {
+                        if (respawn == null) return unverifiedResult("UNVERIFIED (Icicles): 'Monster Respawn Time' value is missing. Enter value (0 if none).")
+                        val isDebug = respawn >= 3.0
+                        val dInfo = if (isDebug) "Debug Worthy: 3+ Monster Respawn Time reaches Debug Worthy threshold." else null
+                        when {
+                            respawn >= 1.0 -> hard(
+                                exp = "Guide (Icicles - Slot $currentSlot): 1+ Monster Respawn Time -> Hard Wax.",
+                                debug = isDebug,
+                                debugInfo = dInfo
+                            )
+                            hardSuccesses >= 2 -> swirl("Guide (Icicles - Slot $currentSlot): 0 Monster Respawn Time and 2+ Hard Wax successes -> Swirl.")
+                            else -> hard("Guide (Icicles - Slot $currentSlot): Otherwise -> Hard Wax.")
+                        }
+                    }
                 }
             }
 
@@ -490,24 +557,36 @@ object BeequipOptimizerEngine {
                 if (!causticSucceeded) {
                     caustic("Guide (Kazoo - Slot $currentSlot): Caustic Wax mandatory.")
                 } else {
-                    val cp = ownedStatValues.getStatValue("hive_bonus", "Critical Power") ?: 0.0
-                    val scp = ownedStatValues.getStatValue("hive_bonus", "Super-Crit Power", "Super Crit Power") ?: 0.0
-                    val effectiveCp = cp + (1.8 * scp)
+                    val cp = ownedStatValues.getStatValue("hive_bonus", "Critical Power")
+                    val scp = ownedStatValues.getStatValue("hive_bonus", "Super-Crit Power", "Super Crit Power")
+                    if (cp == null && scp == null) {
+                        return unverifiedResult("UNVERIFIED (Kazoo): 'Critical Power' / 'Super-Crit Power' value is missing. Enter value (0 if none).")
+                    }
+                    val effectiveCp = (cp ?: 0.0) + (1.8 * (scp ?: 0.0))
+
+                    val debugThreshold = when (potential) {
+                        in 0..3 -> when (currentSlot) { 2 -> null; 3 -> 7.5; 4 -> 8.0; else -> 8.5 }
+                        4 -> when (currentSlot) { 2 -> null; 3 -> 7.0; 4 -> 7.5; else -> 8.0 }
+                        else -> when (currentSlot) { 2 -> 6.0; 3 -> 6.5; 4 -> 7.0; else -> 7.5 }
+                    }
+                    val isDebug = debugThreshold != null && effectiveCp >= debugThreshold
+                    val dInfo = if (isDebug) "Debug Worthy: Effective Critical Power reaches $debugThreshold+ threshold for $potential★ Potential at slot $currentSlot." else null
+
                     when (currentSlot) {
                         2 -> when {
-                            effectiveCp >= 2.1 -> hard("Guide (Kazoo - Slot 2): 2.1+ effective Critical Power -> Hard Wax.")
-                            potential >= 5 -> swirl("Guide (Kazoo - Slot 2): <= 2 effective CP at 5 Potential -> Swirl.")
-                            else -> caustic("Guide (Kazoo - Slot 2): <= 2 effective CP (< 5 Potential) -> Caustic Wax.")
+                            effectiveCp >= 2.1 -> hard("Guide (Kazoo - Slot 2): 2.1+ effective Critical Power -> Hard Wax.", debug = isDebug, debugInfo = dInfo)
+                            potential >= 5 -> swirl("Guide (Kazoo - Slot 2): <= 2 effective CP at 5 Potential -> Swirl.", debug = isDebug, debugInfo = dInfo)
+                            else -> caustic("Guide (Kazoo - Slot 2): <= 2 effective CP (< 5 Potential) -> Caustic Wax.", debug = isDebug, debugInfo = dInfo)
                         }
                         3 -> when {
-                            effectiveCp >= 3.0 -> hard("Guide (Kazoo - Slot 3): 3+ effective Critical Power -> Hard Wax.")
-                            potential >= 4 -> swirl("Guide (Kazoo - Slot 3): < 3 effective CP at 4+ Potential -> Swirl.")
-                            else -> caustic("Guide (Kazoo - Slot 3): < 3 effective CP (< 4 Potential) -> Caustic Wax.")
+                            effectiveCp >= 3.0 -> hard("Guide (Kazoo - Slot 3): 3+ effective Critical Power -> Hard Wax.", debug = isDebug, debugInfo = dInfo)
+                            potential >= 4 -> swirl("Guide (Kazoo - Slot 3): <= 3 effective CP at 4+ Potential -> Swirl.", debug = isDebug, debugInfo = dInfo)
+                            else -> caustic("Guide (Kazoo - Slot 3): <= 3 effective CP (< 4 Potential) -> Caustic Wax.", debug = isDebug, debugInfo = dInfo)
                         }
                         else -> when {
-                            effectiveCp >= 3.6 -> hard("Guide (Kazoo - Slot $currentSlot): 3.6+ effective Critical Power -> Hard Wax.")
-                            potential >= 4 -> swirl("Guide (Kazoo - Slot $currentSlot): <= 3.5 effective CP at 4+ Potential -> Swirl.")
-                            else -> caustic("Guide (Kazoo - Slot $currentSlot): <= 3.5 effective CP (< 4 Potential) -> Caustic Wax.")
+                            effectiveCp >= 3.6 -> hard("Guide (Kazoo - Slot $currentSlot): 3.6+ effective Critical Power -> Hard Wax.", debug = isDebug, debugInfo = dInfo)
+                            potential >= 4 -> swirl("Guide (Kazoo - Slot $currentSlot): <= 3.5 effective CP at 4+ Potential -> Swirl.", debug = isDebug, debugInfo = dInfo)
+                            else -> caustic("Guide (Kazoo - Slot $currentSlot): <= 3.5 effective CP (< 4 Potential) -> Caustic Wax.", debug = isDebug, debugInfo = dInfo)
                         }
                     }
                 }
@@ -581,12 +660,22 @@ object BeequipOptimizerEngine {
             }
 
             "pinecone" -> {
-                val cap = ownedStatValues.getStatValue("hive_bonus", "Pine Tree Capacity", "Pine Tree Field Capacity", "Capacity") ?: 0.0
+                val cap = ownedStatValues.getStatValue("hive_bonus", "Pine Tree Capacity", "Pine Tree Field Capacity", "Capacity")
                 when {
                     currentSlot <= 3 -> hard("Guide (Pinecone - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3, 14+ Capacity base).")
-                    cap >= 16.0 -> hard("Guide (Pinecone - Slot $currentSlot): 16+ Pine Tree Capacity -> Hard Wax.")
-                    hardSuccesses >= 2 && cap == 15.0 -> swirl("Guide (Pinecone - Slot $currentSlot): 2+ Hard Wax successes at 15 Capacity -> Swirl.")
-                    else -> hard("Guide (Pinecone - Slot $currentSlot): Otherwise -> Hard Wax.")
+                    else -> {
+                        if (cap == null) return unverifiedResult("UNVERIFIED (Pinecone): 'Pine Tree Capacity' value is missing. Enter value (0 if none).")
+                        when {
+                            cap >= 16.0 -> hard("Guide (Pinecone - Slot $currentSlot): 16+ Pine Tree Capacity -> Hard Wax.")
+                            hardSuccesses >= 2 && cap == 15.0 -> swirl("Guide (Pinecone - Slot $currentSlot): 2+ Hard Wax successes at 15 Capacity -> Swirl.")
+                            currentSlot == 5 && potential >= 5 -> stop(
+                                exp = "Guide (Pinecone - Slot 5): 5 Potential -> Save for Turpentine.",
+                                turp = true
+                            )
+                            currentSlot == 5 -> stop("Guide (Pinecone - Slot 5): Otherwise -> Discard.")
+                            else -> hard("Guide (Pinecone - Slot $currentSlot): Otherwise -> Hard Wax.")
+                        }
+                    }
                 }
             }
 
@@ -661,31 +750,59 @@ object BeequipOptimizerEngine {
             }
 
             "reindeer_antlers" -> {
-                val cap = ownedStatValues.getStatValue("hive_bonus", "Capacity") ?: 0.0
-                val bondFromTreats = ownedStatValues.getStatValue("hive_bonus", "Bond From Treats") ?: 0.0
+                val cap = ownedStatValues.getStatValue("hive_bonus", "Capacity")
+                val bondFromTreats = ownedStatValues.getStatValue("hive_bonus", "Bond From Treats")
                 val hasBabyLove = hasToken(ownedTokens, ownedStatValues, "Baby Love")
-                val startedCaustic = sortedWaxes.firstOrNull()?.waxType == WaxType.CAUSTIC
-                when {
-                    hasBabyLove || bondFromTreats > 0.0 -> hard("Guide (Reindeer Antlers - Slot $currentSlot): Baby Love or Bond From Treats present -> Hard Wax.")
-                    startedCaustic && cap < 3.0 -> swirl("Guide (Reindeer Antlers - Baby Love Route Slot $currentSlot): Below 3 Capacity -> Swirl for Baby Love.")
-                    currentSlot <= 3 -> hard("Guide (Reindeer Antlers - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    currentSlot == 4 -> when {
-                        cap >= 2.0 -> hard("Guide (Reindeer Antlers - Slot 4): 2+ Capacity -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Reindeer Antlers - Slot 4): 2-3 Hard Wax successes with <= 1 Capacity -> Swirl.")
-                        else -> hard("Guide (Reindeer Antlers - Slot 4): Otherwise -> Hard Wax.")
+
+                when (strategyChoice) {
+                    "capacity" -> {
+                        when {
+                            currentSlot <= 3 -> hard("Guide (Reindeer Antlers Capacity - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
+                            currentSlot == 4 -> {
+                                if (cap == null) return unverifiedResult("UNVERIFIED (Reindeer Antlers): 'Capacity' value is missing. Enter value (0 if none).")
+                                when {
+                                    cap >= 2.0 -> hard("Guide (Reindeer Antlers Capacity - Slot 4): 2+ Capacity -> Hard Wax.")
+                                    hardSuccesses in 2..3 && cap <= 1.0 -> swirl("Guide (Reindeer Antlers Capacity - Slot 4): 2-3 Hard Wax successes with <= 1 Capacity -> Swirl.")
+                                    else -> hard("Guide (Reindeer Antlers Capacity - Slot 4): Otherwise -> Hard Wax.")
+                                }
+                            }
+                            else -> {
+                                if (cap == null) return unverifiedResult("UNVERIFIED (Reindeer Antlers): 'Capacity' value is missing. Enter value (0 if none).")
+                                when {
+                                    cap >= 3.0 -> hard("Guide (Reindeer Antlers Capacity - Slot 5): 3+ Capacity -> Hard Wax.")
+                                    hardSuccesses in 2..4 && cap <= 2.0 -> swirl("Guide (Reindeer Antlers Capacity - Slot 5): 2-4 Hard Wax successes with <= 2 Capacity -> Swirl.")
+                                    potential >= 5 -> stop(
+                                        exp = "Guide (Reindeer Antlers Capacity - Slot 5): 5 Potential -> Save for Turpentine.",
+                                        turp = true
+                                    )
+                                    else -> stop("Guide (Reindeer Antlers Capacity - Slot 5): Otherwise -> Discard.")
+                                }
+                            }
+                        }
                     }
-                    else -> when {
-                        cap >= 3.0 -> hard("Guide (Reindeer Antlers - Slot 5): 3+ Capacity -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Reindeer Antlers - Slot 5): 2-4 Hard Wax successes with <= 2 Capacity -> Swirl.")
-                        potential >= 5 -> stop("Guide (Reindeer Antlers - Slot 5): 5 Potential -> Save for Turpentine.")
-                        else -> stop("Guide (Reindeer Antlers - Slot 5): Otherwise -> Hard Wax or Discard.")
+                    "baby_love" -> {
+                        if (!causticSucceeded) {
+                            caustic("Guide (Reindeer Antlers Baby Love - Slot $currentSlot): Caustic Wax for chance at Baby Love (Takes about 400 5 Pot Antlers on average, odds are extremely bad).")
+                        } else if (hasBabyLove || (bondFromTreats != null && bondFromTreats > 0.0)) {
+                            hard("Guide (Reindeer Antlers Baby Love - Slot $currentSlot): Baby Love / Bond From Treats present -> Hard Wax.")
+                        } else if (cap != null && cap >= 3.0) {
+                            hard("Guide (Reindeer Antlers Baby Love - Slot $currentSlot): 3+ Capacity -> Hard Wax.")
+                        } else {
+                            swirl("Guide (Reindeer Antlers Baby Love - Slot $currentSlot): Always Swirl until Baby Love or 3+ Capacity.")
+                        }
+                    }
+                    else -> {
+                        return unverifiedResult("UNVERIFIED (Reindeer Antlers): Please select a strategy in the UI ('Capacity Hive Bonus' or 'Going for Baby Love').")
                     }
                 }
             }
 
             "rose_headband" -> {
-                val ca = ownedStatValues.getStatValue("bee_stat", "Convert Amount") ?: 0.0
+                val ca = ownedStatValues.getStatValue("bee_stat", "Convert Amount")
                 val beeAttackHive = ownedStatValues.getStatValue("hive_bonus", "Bee Attack") ?: 0.0
+                if (ca == null) {
+                    return unverifiedResult("UNVERIFIED (Rose Headband): 'Convert Amount' value is missing. Enter its value (0 if none).")
+                }
                 when (currentSlot) {
                     1 -> if (ca >= 55.0) {
                         hard("Guide (Rose Headband - Slot 1): Convert Amount >= 55% -> Hard Wax.")
@@ -718,12 +835,17 @@ object BeequipOptimizerEngine {
             }
 
             "single_mitten" -> {
-                val rp = ownedStatValues.getStatValue("hive_bonus", "Red Pollen") ?: 0.0
+                val rp = ownedStatValues.getStatValue("hive_bonus", "Red Pollen")
                 when {
                     currentSlot <= 3 -> hard("Guide (Single Mitten - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    rp >= 4.0 -> hard("Guide (Single Mitten - Slot $currentSlot): 4+ Red Pollen -> Hard Wax.")
-                    hardSuccesses >= 2 -> swirl("Guide (Single Mitten - Slot $currentSlot): <= 3 Red Pollen with 2+ Hard Wax successes -> Swirl.")
-                    else -> hard("Guide (Single Mitten - Slot $currentSlot): Otherwise -> Hard Wax.")
+                    else -> {
+                        if (rp == null) return unverifiedResult("UNVERIFIED (Single Mitten): 'Red Pollen' value is missing. Enter value (0 if none).")
+                        when {
+                            rp >= 4.0 -> hard("Guide (Single Mitten - Slot $currentSlot): 4+ Red Pollen -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Single Mitten - Slot $currentSlot): <= 3 Red Pollen with 2+ Hard Wax successes -> Swirl.")
+                            else -> hard("Guide (Single Mitten - Slot $currentSlot): Otherwise -> Hard Wax.")
+                        }
+                    }
                 }
             }
 
@@ -741,20 +863,30 @@ object BeequipOptimizerEngine {
             }
 
             "snowglobe" -> {
-                val ar = ownedStatValues.getStatValue("bee_stat", "Ability rate", "Ability Rate", "Bee Ability Rate") ?: 0.0
+                val ar = ownedStatValues.getStatValue("bee_stat", "Ability rate", "Ability Rate", "Bee Ability Rate")
                 when {
                     currentSlot <= 3 -> hard("Guide (Snowglobe - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    hardSuccesses >= 2 && ar == 0.0 -> swirl("Guide (Snowglobe - Slot $currentSlot): 2+ Hard Wax successes with 0 Ability Rate -> Swirl.")
-                    else -> hard("Guide (Snowglobe - Slot $currentSlot): Otherwise -> Hard Wax.")
+                    else -> {
+                        if (ar == null) return unverifiedResult("UNVERIFIED (Snowglobe): 'Ability Rate' value is missing. Enter value (0 if none).")
+                        when {
+                            hardSuccesses >= 2 && ar == 0.0 -> swirl("Guide (Snowglobe - Slot $currentSlot): 2+ Hard Wax successes with 0 Ability Rate -> Swirl.")
+                            else -> hard("Guide (Snowglobe - Slot $currentSlot): Otherwise -> Hard Wax.")
+                        }
+                    }
                 }
             }
 
             "snow_tiara" -> {
-                val bfc = ownedStatValues.getStatValue("hive_bonus", "Blue Capacity", "Blue Field Capacity") ?: 0.0
+                val bfc = ownedStatValues.getStatValue("hive_bonus", "Blue Capacity", "Blue Field Capacity")
                 when {
                     currentSlot <= 3 -> hard("Guide (Snow Tiara - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    potential > 3 && bfc < 4.5 -> swirl("Guide (Snow Tiara - Slot $currentSlot): > 3 Potential and Blue Capacity < 4.5 -> Swirl.")
-                    else -> hard("Guide (Snow Tiara - Slot $currentSlot): Otherwise -> Hard Wax.")
+                    else -> {
+                        if (bfc == null) return unverifiedResult("UNVERIFIED (Snow Tiara): 'Blue Capacity' value is missing. Enter value (0 if none).")
+                        when {
+                            potential > 3 && bfc < 4.5 -> swirl("Guide (Snow Tiara - Slot $currentSlot): > 3 Potential and Blue Capacity < 4.5 -> Swirl.")
+                            else -> hard("Guide (Snow Tiara - Slot $currentSlot): Otherwise -> Hard Wax.")
+                        }
+                    }
                 }
             }
 
@@ -774,66 +906,99 @@ object BeequipOptimizerEngine {
             }
 
             "thumbtack" -> {
-                val rba = ownedStatValues.getStatValue("hive_bonus", "Red Bee Attack") ?: 0.0
-                val ba = ownedStatValues.getStatValue("hive_bonus", "Bee Attack") ?: 0.0
-                val startedCaustic = sortedWaxes.firstOrNull()?.waxType == WaxType.CAUSTIC
+                val rba = ownedStatValues.getStatValue("hive_bonus", "Red Bee Attack")
+                val ba = ownedStatValues.getStatValue("hive_bonus", "Bee Attack")
+
+                if (rba == null) {
+                    return unverifiedResult("UNVERIFIED (Thumbtack): 'Red Bee Attack' value is missing. Enter its value (0 if none).")
+                }
+
                 when {
-                    !causticSucceeded && (rba >= 3.0 || potential >= 5) -> {
-                        caustic("Guide (Thumbtack - Slot $currentSlot): Caustic Wax mandatory.")
-                    }
                     rba >= 3.0 -> {
-                        hard("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack -> Hard Wax.")
-                    }
-                    potential >= 5 && (currentSlot == 1 || startedCaustic) -> {
-                        if (ba > 0.0) {
-                            hard("Guide (Thumbtack 5★ - Slot $currentSlot): Bee Attack landed -> Hard Wax.")
+                        if (!causticSucceeded) {
+                            caustic("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack base -> Caustic Wax mandatory.")
                         } else {
-                            swirl("Guide (Thumbtack 5★ - Slot $currentSlot): Bee Attack did not land -> Swirl.")
+                            hard("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack -> Hard Wax.")
                         }
                     }
-                    currentSlot <= 3 -> hard("Guide (Thumbtack - Slot $currentSlot/5): < 3 RBA base -> Hard Wax (slots 1-3).")
-                    currentSlot == 4 -> when {
-                        hardSuccesses >= 2 -> swirl("Guide (Thumbtack - Slot 4): < 3 RBA with 2+ Hard Wax successes -> Swirl.")
-                        else -> hard("Guide (Thumbtack - Slot 4): Otherwise -> Hard Wax.")
+                    potential >= 5 -> {
+                        if (!causticSucceeded) {
+                            caustic("Guide (Thumbtack 5★ - Slot $currentSlot): < 3 RBA at 5 Potential -> Caustic Wax mandatory.")
+                        } else {
+                            if (ba == null) {
+                                return unverifiedResult("UNVERIFIED (Thumbtack 5★): 'Bee Attack' hive bonus value is missing. Enter value (0 if none).")
+                            }
+                            if (ba > 0.0) {
+                                hard("Guide (Thumbtack 5★ - Slot $currentSlot): Bee Attack landed -> Hard Wax.")
+                            } else {
+                                swirl("Guide (Thumbtack 5★ - Slot $currentSlot): Bee Attack did not land -> Swirl.")
+                            }
+                        }
                     }
-                    else -> when {
-                        hardSuccesses >= 2 -> swirl("Guide (Thumbtack - Slot 5): < 3 RBA with 2+ Hard Wax successes -> Swirl.")
-                        else -> caustic("Guide (Thumbtack - Slot 5): Otherwise -> Caustic Wax for Bee Attack.")
+                    else -> {
+                        when {
+                            currentSlot <= 3 -> hard("Guide (Thumbtack - Slot $currentSlot/5): < 3 RBA base -> Hard Wax (slots 1-3).")
+                            currentSlot == 4 -> when {
+                                rba >= 3.0 -> hard("Guide (Thumbtack - Slot 4): 3+ RBA -> Hard Wax.")
+                                hardSuccesses >= 2 -> swirl("Guide (Thumbtack - Slot 4): < 3 RBA with 2+ Hard Wax successes -> Swirl.")
+                                else -> hard("Guide (Thumbtack - Slot 4): Otherwise -> Hard Wax.")
+                            }
+                            else -> when {
+                                rba >= 3.0 -> hard("Guide (Thumbtack - Slot 5): 3+ RBA -> Hard Wax.")
+                                hardSuccesses >= 2 -> swirl("Guide (Thumbtack - Slot 5): < 3 RBA with 2+ Hard Wax successes -> Swirl.")
+                                else -> caustic("Guide (Thumbtack - Slot 5): Otherwise -> Caustic Wax for Bee Attack.")
+                            }
+                        }
                     }
                 }
             }
 
             "toy_drum" -> {
-                val bap = ownedStatValues.getStatValue("hive_bonus", "Bee Ability Pollen") ?: 0.0
+                val bap = ownedStatValues.getStatValue("hive_bonus", "Bee Ability Pollen")
                 when {
                     currentSlot <= 3 -> hard("Guide (Toy Drum - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    currentSlot == 4 -> when {
-                        bap >= 2.0 -> hard("Guide (Toy Drum - Slot 4): 2+ Bee Ability Pollen -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Toy Drum - Slot 4): 2-3 Hard Wax successes with < 2 BAP -> Swirl.")
-                        else -> hard("Guide (Toy Drum - Slot 4): Otherwise -> Hard Wax.")
+                    currentSlot == 4 -> {
+                        if (bap == null) return unverifiedResult("UNVERIFIED (Toy Drum): 'Bee Ability Pollen' value is missing. Enter value (0 if none).")
+                        when {
+                            bap >= 2.0 -> hard("Guide (Toy Drum - Slot 4): 2+ Bee Ability Pollen -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Toy Drum - Slot 4): 2-3 Hard Wax successes with < 2 BAP -> Swirl.")
+                            else -> hard("Guide (Toy Drum - Slot 4): Otherwise -> Hard Wax.")
+                        }
                     }
-                    else -> when {
-                        bap >= 3.0 -> hard("Guide (Toy Drum - Slot 5): 3+ Bee Ability Pollen -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Toy Drum - Slot 5): 2+ Hard Wax successes with <= 2 BAP -> Swirl.")
-                        potential >= 5 -> stop("Guide (Toy Drum - Slot 5): 5 Potential -> Keep for Turpentine.")
-                        else -> stop("Guide (Toy Drum - Slot 5): Otherwise -> Discard.")
+                    else -> {
+                        if (bap == null) return unverifiedResult("UNVERIFIED (Toy Drum): 'Bee Ability Pollen' value is missing. Enter value (0 if none).")
+                        when {
+                            bap >= 3.0 -> hard("Guide (Toy Drum - Slot 5): 3+ Bee Ability Pollen -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Toy Drum - Slot 5): 2+ Hard Wax successes with <= 2 BAP -> Swirl.")
+                            potential >= 5 -> stop(
+                                exp = "Guide (Toy Drum - Slot 5): 5 Potential -> Keep for Turpentine.",
+                                turp = true
+                            )
+                            else -> stop("Guide (Toy Drum - Slot 5): Otherwise -> Discard.")
+                        }
                     }
                 }
             }
 
             "toy_horn" -> {
-                val bap = ownedStatValues.getStatValue("hive_bonus", "Bee Ability Pollen") ?: 0.0
+                val bap = ownedStatValues.getStatValue("hive_bonus", "Bee Ability Pollen")
                 when {
                     currentSlot <= 3 -> hard("Guide (Toy Horn - Slot $currentSlot/5): Mandatory Hard Wax (slots 1-3).")
-                    currentSlot == 4 -> when {
-                        bap >= 1.0 -> hard("Guide (Toy Horn - Slot 4): 1+ Bee Ability Pollen -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Toy Horn - Slot 4): 2-3 Hard Wax successes with 0 BAP -> Swirl.")
-                        else -> hard("Guide (Toy Horn - Slot 4): Otherwise -> Hard Wax.")
+                    currentSlot == 4 -> {
+                        if (bap == null) return unverifiedResult("UNVERIFIED (Toy Horn): 'Bee Ability Pollen' value is missing. Enter value (0 if none).")
+                        when {
+                            bap >= 1.0 -> hard("Guide (Toy Horn - Slot 4): 1+ Bee Ability Pollen -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Toy Horn - Slot 4): 2-3 Hard Wax successes with 0 BAP -> Swirl.")
+                            else -> hard("Guide (Toy Horn - Slot 4): Otherwise -> Hard Wax.")
+                        }
                     }
-                    else -> when {
-                        bap >= 1.0 -> hard("Guide (Toy Horn - Slot 5): 1+ Bee Ability Pollen -> Hard Wax.")
-                        hardSuccesses >= 2 -> swirl("Guide (Toy Horn - Slot 5): 2+ Hard Wax successes with 0 BAP -> Swirl.")
-                        else -> stop("Guide (Toy Horn - Slot 5): Otherwise -> Discard.")
+                    else -> {
+                        if (bap == null) return unverifiedResult("UNVERIFIED (Toy Horn): 'Bee Ability Pollen' value is missing. Enter value (0 if none).")
+                        when {
+                            bap >= 1.0 -> hard("Guide (Toy Horn - Slot 5): 1+ Bee Ability Pollen -> Hard Wax.")
+                            hardSuccesses >= 2 -> swirl("Guide (Toy Horn - Slot 5): 2+ Hard Wax successes with 0 BAP -> Swirl.")
+                            else -> stop("Guide (Toy Horn - Slot 5): Otherwise -> Discard.")
+                        }
                     }
                 }
             }
@@ -901,6 +1066,11 @@ object BeequipOptimizerEngine {
             totalCausticWax = sortedWaxes.count { it.waxType == WaxType.CAUSTIC },
             totalSwirledWax = sortedWaxes.count { it.waxType == WaxType.SWIRLED },
             explanation = step.exp,
+            activeMethodName = step.activeMethodName,
+            nextConditionsToWatch = step.nextConditionsToWatch,
+            proposeTurpentine = step.proposeTurpentine,
+            isDebugWorthy = step.isDebugWorthy,
+            debugThresholdInfo = step.debugThresholdInfo
         )
     }
 
@@ -909,13 +1079,57 @@ object BeequipOptimizerEngine {
         val prob: Double?,
         val risk: Double?,
         val exp: String,
+        val activeMethodName: String? = null,
+        val nextConditionsToWatch: String? = null,
+        val proposeTurpentine: Boolean = false,
+        val isDebugWorthy: Boolean = false,
+        val debugThresholdInfo: String? = null
     )
 
-    private fun soft(exp: String) = GuideStep(WaxType.SOFT, 1.00, 0.0, exp)
-    private fun hard(exp: String) = GuideStep(WaxType.HARD, 0.60, 0.0, exp)
-    private fun caustic(exp: String) = GuideStep(WaxType.CAUSTIC, 0.25, 0.75, exp)
-    private fun swirl(exp: String) = GuideStep(WaxType.SWIRLED, 1.00, 0.0, exp)
-    private fun stop(exp: String) = GuideStep(null, null, null, exp)
+    private fun soft(
+        exp: String,
+        method: String? = null,
+        watch: String? = null,
+        turp: Boolean = false,
+        debug: Boolean = false,
+        debugInfo: String? = null
+    ) = GuideStep(WaxType.SOFT, 1.00, 0.0, exp, method, watch, turp, debug, debugInfo)
+
+    private fun hard(
+        exp: String,
+        method: String? = null,
+        watch: String? = null,
+        turp: Boolean = false,
+        debug: Boolean = false,
+        debugInfo: String? = null
+    ) = GuideStep(WaxType.HARD, 0.60, 0.0, exp, method, watch, turp, debug, debugInfo)
+
+    private fun caustic(
+        exp: String,
+        method: String? = null,
+        watch: String? = null,
+        turp: Boolean = false,
+        debug: Boolean = false,
+        debugInfo: String? = null
+    ) = GuideStep(WaxType.CAUSTIC, 0.25, 0.75, exp, method, watch, turp, debug, debugInfo)
+
+    private fun swirl(
+        exp: String,
+        method: String? = null,
+        watch: String? = null,
+        turp: Boolean = false,
+        debug: Boolean = false,
+        debugInfo: String? = null
+    ) = GuideStep(WaxType.SWIRLED, 1.00, 0.0, exp, method, watch, turp, debug, debugInfo)
+
+    private fun stop(
+        exp: String,
+        method: String? = null,
+        watch: String? = null,
+        turp: Boolean = false,
+        debug: Boolean = false,
+        debugInfo: String? = null
+    ) = GuideStep(null, null, null, exp, method, watch, turp, debug, debugInfo)
 
     private fun invalidHistoryResult(message: String): OptimizationResult {
         return OptimizationResult(

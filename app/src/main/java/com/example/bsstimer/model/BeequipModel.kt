@@ -68,5 +68,10 @@ data class OptimizationResult(
     val totalHardWax: Int,
     val totalCausticWax: Int,
     val totalSwirledWax: Int,
-    val explanation: String
+    val explanation: String,
+    val activeMethodName: String? = null,
+    val nextConditionsToWatch: String? = null,
+    val proposeTurpentine: Boolean = false,
+    val isDebugWorthy: Boolean = false,
+    val debugThresholdInfo: String? = null
 )

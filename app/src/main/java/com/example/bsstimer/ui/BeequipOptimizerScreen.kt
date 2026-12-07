@@ -50,6 +50,7 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
 
     var potential by remember { mutableIntStateOf(0) }
     var useGuideRules by remember(currentBeequip.id) { mutableStateOf(false) }
+    var strategyChoice by remember(currentBeequip.id) { mutableStateOf("capacity") }
     var showBeequipDialog by remember { mutableStateOf(false) }
 
     val unwaxableBeequips = remember {
@@ -297,6 +298,35 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                             onCheckedChange = { useGuideRules = it },
                             enabled = isWorthWaxing
                         )
+                    }
+
+                    if (useGuideRules && currentBeequip.id == "reindeer_antlers") {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Reindeer Antlers Strategy",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = strategyChoice == "capacity",
+                                onClick = { strategyChoice = "capacity" },
+                                label = { Text("Capacity Hive Bonus", fontSize = 12.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilterChip(
+                                selected = strategyChoice == "baby_love",
+                                onClick = { strategyChoice = "baby_love" },
+                                label = { Text("Going for Baby Love", fontSize = 12.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
@@ -638,7 +668,8 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                             ownedStatValues = parsedStats,
                             ownedTokens = ownedTokens,
                             potential = potential,
-                            useGuideRules = useGuideRules
+                            useGuideRules = useGuideRules,
+                            strategyChoice = strategyChoice
                         )
                         isAnalyzing = false
                     }
@@ -742,6 +773,92 @@ private fun OptimizationResultPanel(result: OptimizationResult) {
         Spacer(modifier = Modifier.height(16.dp))
         HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
         Spacer(modifier = Modifier.height(12.dp))
+
+        if (result.isDebugWorthy) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = StatusWarningContainer,
+                border = BorderStroke(1.dp, StatusWarning.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "⭐ DEBUG WORTHY",
+                        fontWeight = FontWeight.Bold,
+                        color = StatusWarning,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Debug Wax is an extremely rare resource. Reaching a Debug Worthy threshold does not mean you should automatically use it. Consider saving it for a more valuable Beequip.",
+                        fontSize = 12.sp,
+                        color = TextPrimary
+                    )
+                    result.debugThresholdInfo?.let { info ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = info,
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+        }
+
+        if (result.nextRecommendedWax == WaxType.CAUSTIC && result.explanation.contains("Reindeer Antlers")) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = StatusDangerContainer,
+                border = BorderStroke(1.dp, StatusDanger.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "⚠️ CAUSTIC WAX RISK WARNING",
+                        fontWeight = FontWeight.Bold,
+                        color = StatusDanger,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Caustic Wax has a 75% destruction risk. If it fails, this Beequip is permanently destroyed. Multiple attempts on new copies may be required, and the worst-case process can be very long.",
+                        fontSize = 12.sp,
+                        color = TextPrimary
+                    )
+                }
+            }
+        }
+
+        if (result.proposeTurpentine) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "🧪 TURPENTINE RECOMMENDED",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "No remaining waxing path improves these stats. Consider using Turpentine to clear applied waxes and reset this Beequip's base stats.",
+                        fontSize = 12.sp,
+                        color = TextPrimary
+                    )
+                }
+            }
+        }
 
         Text(
             text = result.explanation,

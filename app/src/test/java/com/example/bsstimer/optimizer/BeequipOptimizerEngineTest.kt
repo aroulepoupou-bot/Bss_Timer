@@ -530,22 +530,26 @@ class BeequipOptimizerEngineTest {
 
         val fullStatsMap = mapOf(
             "Honey At Hive" to 4.0,
-            "Honey Per Goo" to 4.0,
-            "White Pollen" to 4.0,
-            "Red Pollen" to 5.0,
-            "Blue Field Capacity" to 5.0,
-            "White Field Capacity" to 15.0,
-            "Critical Power" to 6.0,
-            "Bee Movespeed" to 2.0,
-            "Bee Ability Pollen" to 2.0,
-            "Bee Ability Rate" to 3.0,
-            "Super Crit Power" to 4.0,
-            "Super Crit Chance" to 4.0,
-            "Gather Bee Pollen" to 6.0,
-            "Bee Pollen" to 20.0,
-            "Pine Tree Capacity" to 16.0,
-            "Convert Amount" to 60.0,
-            "Monster Respawn Time" to 2.0
+            "hive_bonus_%Honey At Hive" to 4.0,
+            "hive_bonus_%Honey Per Goo" to 4.0,
+            "hive_bonus_%White Pollen" to 4.0,
+            "hive_bonus_%Red Pollen" to 5.0,
+            "hive_bonus_%Blue Capacity" to 5.0,
+            "hive_bonus_%White Field Capacity" to 15.0,
+            "hive_bonus_%Critical Power" to 6.0,
+            "hive_bonus_%Bee Movespeed" to 2.0,
+            "hive_bonus_%Bee Ability Pollen" to 2.0,
+            "hive_bonus_%Ability Rate" to 3.0,
+            "hive_bonus_%Super-Crit Power" to 4.0,
+            "hive_bonus_%Super-Crit Chance" to 4.0,
+            "hive_bonus_%Pine Tree Capacity" to 16.0,
+            "hive_bonus_%Capacity" to 5.0,
+            "hive_bonus_%Red Bee Attack" to 3.0,
+            "hive_bonus_xBee Attack" to 1.0,
+            "bee_stat_%Convert Amount" to 60.0,
+            "bee_stat_%Mark Duration" to 8.0,
+            "bee_stat_%Ability Rate" to 3.0,
+            "hive_bonus_%Monster Resp. Time" to 2.0
         )
         val fullTokensMap = mapOf(
             "Honey Mark" to true,
@@ -568,7 +572,8 @@ class BeequipOptimizerEngineTest {
                 ownedStatValues = fullStatsMap,
                 ownedTokens = fullTokensMap,
                 potential = 4,
-                useGuideRules = true
+                useGuideRules = true,
+                strategyChoice = "capacity"
             )
             when {
                 excluded.contains(id) -> assertEquals("Beequip $id should be EXCLUDED", OptimizationStatus.EXCLUDED, res.status)
@@ -636,7 +641,8 @@ class BeequipOptimizerEngineTest {
             applied: List<AppliedWaxSlot> = emptyList(),
             stats: Map<String, Double?> = emptyMap(),
             tokens: Map<String, Boolean> = emptyMap(),
-            pot: Int = 4
+            pot: Int = 4,
+            strategy: String? = "capacity"
         ) = BeequipOptimizerEngine.optimize(
             beequip = dummyBeequip(id, id),
             appliedWaxes = applied,
@@ -644,7 +650,8 @@ class BeequipOptimizerEngineTest {
             ownedStatValues = stats,
             ownedTokens = tokens,
             potential = pot,
-            useGuideRules = true
+            useGuideRules = true,
+            strategyChoice = strategy
         )
 
         // 1. Autumn Sunhat (slots 1-5)
@@ -657,7 +664,7 @@ class BeequipOptimizerEngineTest {
         // 2. Bandage (Bee Attack hive bonus vs bee_stat isolation)
         assertEquals(WaxType.CAUSTIC, runGuide("bandage").nextRecommendedWax)
         assertEquals(WaxType.CAUSTIC, runGuide("bandage", listOf(slot(1, WaxType.HARD, true))).nextRecommendedWax)
-        assertEquals(WaxType.SWIRLED, runGuide("bandage", caustic1, mapOf("bee_stat_%Bee Attack" to 5.0, "bee_stat_+Bee Attack" to 1.0)).nextRecommendedWax)
+        assertEquals(WaxType.SWIRLED, runGuide("bandage", caustic1, mapOf("bee_stat_%Bee Attack" to 5.0, "bee_stat_+Bee Attack" to 1.0, "hive_bonus_xBee Attack" to 0.0)).nextRecommendedWax)
         assertNull(runGuide("bandage", caustic1, mapOf("hive_bonus_xBee Attack" to 1.01)).nextRecommendedWax)
 
         // 3. Bang Snap (+Pool: Bomb [36] vs +Pool: Bomb+ [37])
@@ -682,7 +689,7 @@ class BeequipOptimizerEngineTest {
         assertEquals(WaxType.HARD, runGuide("beret", caustic1, mapOf("hive_bonus_%Blue Capacity" to 0.0), mapOf("+Blue Boost" to true)).nextRecommendedWax)
 
         // 7. Bubble Light (bee_stat_+Bee Movespeed must NOT trigger hive_bonus_%Bee Movespeed)
-        assertEquals(WaxType.SWIRLED, runGuide("bubble_light", hard3, mapOf("bee_stat_+Bee Movespeed" to 5.0)).nextRecommendedWax)
+        assertEquals(WaxType.SWIRLED, runGuide("bubble_light", hard3, mapOf("bee_stat_+Bee Movespeed" to 5.0, "hive_bonus_%Bee Movespeed" to 0.0)).nextRecommendedWax)
         assertEquals(WaxType.HARD, runGuide("bubble_light", hard3, mapOf("hive_bonus_%Bee Movespeed" to 1.0)).nextRecommendedWax)
 
         // 8. Camphor Lip Balm (%Gold Bubble Pollen & %Bubble Pollen)
@@ -763,16 +770,16 @@ class BeequipOptimizerEngineTest {
         assertNull(runGuide("poinsettia", hard4, mapOf("hive_bonus_%Red Pollen" to 5.0)).nextRecommendedWax)
 
         // 23. Reindeer Antlers (Capacity route + Baby Love route)
-        assertEquals(WaxType.HARD, runGuide("reindeer_antlers", hard3, mapOf("hive_bonus_%Capacity" to 2.0)).nextRecommendedWax)
-        assertEquals(WaxType.SWIRLED, runGuide("reindeer_antlers", hard3, mapOf("hive_bonus_%Capacity" to 1.0)).nextRecommendedWax)
-        assertEquals(WaxType.SWIRLED, runGuide("reindeer_antlers", caustic1, mapOf("hive_bonus_%Capacity" to 1.0)).nextRecommendedWax)
-        assertEquals(WaxType.HARD, runGuide("reindeer_antlers", caustic1, mapOf("hive_bonus_%Capacity" to 1.0), mapOf("+Baby Love" to true)).nextRecommendedWax)
+        assertEquals(WaxType.HARD, runGuide("reindeer_antlers", hard3, mapOf("hive_bonus_%Capacity" to 2.0), strategy = "capacity").nextRecommendedWax)
+        assertEquals(WaxType.SWIRLED, runGuide("reindeer_antlers", hard3, mapOf("hive_bonus_%Capacity" to 1.0), strategy = "capacity").nextRecommendedWax)
+        assertEquals(WaxType.SWIRLED, runGuide("reindeer_antlers", caustic1, mapOf("hive_bonus_%Capacity" to 1.0), strategy = "baby_love").nextRecommendedWax)
+        assertEquals(WaxType.HARD, runGuide("reindeer_antlers", caustic1, mapOf("hive_bonus_%Capacity" to 1.0), tokens = mapOf("+Baby Love" to true), strategy = "baby_love").nextRecommendedWax)
 
         // 24. Rose Headband (slots 1-5)
         assertEquals(WaxType.CAUSTIC, runGuide("rose_headband", emptyList(), mapOf("bee_stat_%Convert Amount" to 54.0)).nextRecommendedWax)
         assertEquals(WaxType.HARD, runGuide("rose_headband", emptyList(), mapOf("bee_stat_%Convert Amount" to 55.0)).nextRecommendedWax)
         assertEquals(WaxType.SWIRLED, runGuide("rose_headband", caustic1, mapOf("bee_stat_%Convert Amount" to 54.0)).nextRecommendedWax)
-        assertEquals(WaxType.HARD, runGuide("rose_headband", hard4, mapOf("hive_bonus_%Bee Attack" to 1.0)).nextRecommendedWax)
+        assertEquals(WaxType.HARD, runGuide("rose_headband", hard4, mapOf("bee_stat_%Convert Amount" to 50.0, "hive_bonus_%Bee Attack" to 1.0)).nextRecommendedWax)
 
         // 25. Single Mitten
         assertEquals(WaxType.HARD, runGuide("single_mitten", hard3, mapOf("hive_bonus_%Red Pollen" to 4.0)).nextRecommendedWax)
@@ -798,7 +805,7 @@ class BeequipOptimizerEngineTest {
         // 30. Thumbtack (isolation: bee_stat_%Bee Attack must NOT trigger hive_bonus_%Bee Attack)
         assertEquals(WaxType.CAUSTIC, runGuide("thumbtack", emptyList(), mapOf("hive_bonus_%Red Bee Attack" to 3.0), pot = 3).nextRecommendedWax)
         assertEquals(WaxType.CAUSTIC, runGuide("thumbtack", emptyList(), mapOf("hive_bonus_%Red Bee Attack" to 2.0), pot = 5).nextRecommendedWax)
-        assertEquals(WaxType.SWIRLED, runGuide("thumbtack", caustic1, mapOf("hive_bonus_%Red Bee Attack" to 2.0, "bee_stat_%Bee Attack" to 5.0), pot = 5).nextRecommendedWax)
+        assertEquals(WaxType.SWIRLED, runGuide("thumbtack", caustic1, mapOf("hive_bonus_%Red Bee Attack" to 2.0, "hive_bonus_%Bee Attack" to 0.0, "bee_stat_%Bee Attack" to 5.0), pot = 5).nextRecommendedWax)
         assertEquals(WaxType.HARD, runGuide("thumbtack", caustic1, mapOf("hive_bonus_%Red Bee Attack" to 2.0, "hive_bonus_%Bee Attack" to 1.0), pot = 5).nextRecommendedWax)
         assertEquals(WaxType.HARD, runGuide("thumbtack", emptyList(), mapOf("hive_bonus_%Red Bee Attack" to 2.0), pot = 4).nextRecommendedWax)
 

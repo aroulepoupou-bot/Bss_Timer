@@ -33,6 +33,7 @@ object BeequipOptimizerEngine {
         potential: Int = 0,
         useGuideRules: Boolean = false,
         strategyChoice: String? = null,
+        thumbtackPreference: String? = null,
     ): OptimizationResult {
         if (useGuideRules && excludedBeequips.contains(beequip.id)) {
             return OptimizationResult(
@@ -87,6 +88,29 @@ object BeequipOptimizerEngine {
         val causticSucceeded = sortedWaxes.any { it.waxType == WaxType.CAUSTIC && it.succeeded }
         val waxesUsedCount = sortedWaxes.size
         if (waxesUsedCount >= 5) {
+            val md = ownedStatValues.getStatValue("bee_stat", "Mark Duration") ?: 0.0
+            val ar = ownedStatValues.getStatValue("bee_stat", "Ability Rate") ?: 0.0
+            val isFestiveTurp = useGuideRules && beequip.id == "festive_wreath" && md >= 8.0 && ar >= 1.0 && potential >= 4
+            val isReindeerTurp = useGuideRules && beequip.id == "reindeer_antlers" && strategyChoice == "capacity" && potential >= 5
+            val isCandyTurp = useGuideRules && beequip.id == "candy_ring" && potential >= 5
+            val isPineconeTurp = useGuideRules && beequip.id == "pinecone" && potential >= 5
+            val isToyTurp = useGuideRules && beequip.id == "toy_drum" && potential >= 5
+
+            if (isFestiveTurp || isReindeerTurp || isCandyTurp || isPineconeTurp || isToyTurp) {
+                return OptimizationResult(
+                    nextRecommendedWax = null,
+                    status = OptimizationStatus.VERIFIED,
+                    successProbability = null,
+                    destructionRisk = null,
+                    totalSoftWax = sortedWaxes.count { it.waxType == WaxType.SOFT },
+                    totalHardWax = sortedWaxes.count { it.waxType == WaxType.HARD },
+                    totalCausticWax = sortedWaxes.count { it.waxType == WaxType.CAUSTIC },
+                    totalSwirledWax = sortedWaxes.count { it.waxType == WaxType.SWIRLED },
+                    explanation = "Guide (${beequip.name}): 5 Hard Waxes completed and you landed nothing -> Turpentine it and try again.",
+                    proposeTurpentine = true
+                )
+            }
+
             return OptimizationResult(
                 nextRecommendedWax = null,
                 status = OptimizationStatus.MAX_SLOTS_REACHED,
@@ -506,7 +530,7 @@ object BeequipOptimizerEngine {
                 val hah = ownedStatValues.getStatValue("hive_bonus", "Honey At Hive")
                 when {
                     md != null && ar != null && md >= 8.0 && ar >= 1.0 && potential >= 4 ->
-                        hard("Guide (Festive Wreath - Slot $currentSlot): 8+ Mark Duration, 1+ Ability Rate, 4+ Pot -> 5 Hard Waxes (do not Swirl).")
+                        hard("Guide (Festive Wreath - Slot $currentSlot): 8+ Mark Duration, 1+ Ability Rate, 4+ Pot -> Hard Wax (do not Swirl).")
                     !causticSucceeded ->
                         caustic("Guide (Festive Wreath - Slot $currentSlot): Caustic Wax mandatory.")
                     hah == null ->
@@ -515,20 +539,12 @@ object BeequipOptimizerEngine {
                         swirl("Guide (Festive Wreath - Slot $currentSlot): No Honey at Hive -> Swirl until HaH.")
                     hah < 3.0 && potential < 5 ->
                         caustic("Guide (Festive Wreath - Slot $currentSlot): 1-2 HaH and < 5 Potential -> Caustic Wax.")
-                    else -> {
-                        if (currentSlot == 5 && potential >= 5 && hah < 3.0) {
-                            stop(
-                                exp = "Guide (Festive Wreath - Slot 5): 5 Potential without HaH target -> Save for Turpentine.",
-                                turp = true
-                            )
-                        } else {
-                            hard(
-                                exp = "Guide (Festive Wreath - Slot $currentSlot): 3+ HaH or (1-2 HaH at 5 Pot) -> Hard Wax / Debug Wax.",
-                                debug = true,
-                                debugInfo = "Debug Worthy: 3+ Honey At Hive or 1-2 HaH at 5 Potential reaches Debug Worthy threshold."
-                            )
-                        }
-                    }
+                    else ->
+                        hard(
+                            exp = "Guide (Festive Wreath - Slot $currentSlot): 3+ HaH or (1-2 HaH at 5 Pot) -> Hard Wax / Debug Wax.",
+                            debug = true,
+                            debugInfo = "Debug Worthy: 3+ Honey At Hive or 1-2 HaH at 5 Potential reaches Debug Worthy threshold."
+                        )
                 }
             }
 
@@ -792,7 +808,7 @@ object BeequipOptimizerEngine {
                         }
                     }
                     else -> {
-                        return unverifiedResult("UNVERIFIED (Reindeer Antlers): Please select a strategy in the UI ('Capacity Hive Bonus' or 'Going for Baby Love').")
+                        return unverifiedResult("UNVERIFIED (Reindeer Antlers): Please select your strategy ('Capacity Hive Bonus' or 'Going for Baby Love') before running the optimizer.")
                     }
                 }
             }
@@ -915,10 +931,16 @@ object BeequipOptimizerEngine {
 
                 when {
                     rba >= 3.0 -> {
-                        if (!causticSucceeded) {
-                            caustic("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack base -> Caustic Wax mandatory.")
-                        } else {
-                            hard("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack -> Hard Wax.")
+                        when (thumbtackPreference) {
+                            "safe" -> hard("Guide (Thumbtack - Slot $currentSlot): Play Safe (Hard Wax all 5 times).")
+                            "caustic" -> {
+                                if (!causticSucceeded) {
+                                    caustic("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack base -> Caustic Wax mandatory.")
+                                } else {
+                                    hard("Guide (Thumbtack - Slot $currentSlot): 3+ Red Bee Attack -> Hard Wax.")
+                                }
+                            }
+                            else -> return unverifiedResult("UNVERIFIED (Thumbtack): Please select your preference ('Go for Caustic' or 'Play Safe / Hard Wax all 5 times') before running the optimizer.")
                         }
                     }
                     potential >= 5 -> {

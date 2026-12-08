@@ -573,7 +573,8 @@ class BeequipOptimizerEngineTest {
                 ownedTokens = fullTokensMap,
                 potential = 4,
                 useGuideRules = true,
-                strategyChoice = "capacity"
+                strategyChoice = "capacity",
+                thumbtackPreference = "caustic"
             )
             when {
                 excluded.contains(id) -> assertEquals("Beequip $id should be EXCLUDED", OptimizationStatus.EXCLUDED, res.status)
@@ -642,7 +643,8 @@ class BeequipOptimizerEngineTest {
             stats: Map<String, Double?> = emptyMap(),
             tokens: Map<String, Boolean> = emptyMap(),
             pot: Int = 4,
-            strategy: String? = "capacity"
+            strategy: String? = "capacity",
+            thumbtackPref: String? = "caustic"
         ) = BeequipOptimizerEngine.optimize(
             beequip = dummyBeequip(id, id),
             appliedWaxes = applied,
@@ -651,7 +653,8 @@ class BeequipOptimizerEngineTest {
             ownedTokens = tokens,
             potential = pot,
             useGuideRules = true,
-            strategyChoice = strategy
+            strategyChoice = strategy,
+            thumbtackPreference = thumbtackPref
         )
 
         // 1. Autumn Sunhat (slots 1-5)

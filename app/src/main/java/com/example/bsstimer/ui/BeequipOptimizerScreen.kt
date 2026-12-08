@@ -50,7 +50,8 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
 
     var potential by remember { mutableIntStateOf(0) }
     var useGuideRules by remember(currentBeequip.id) { mutableStateOf(false) }
-    var strategyChoice by remember(currentBeequip.id) { mutableStateOf("capacity") }
+    var strategyChoice by remember(currentBeequip.id) { mutableStateOf<String?>(null) }
+    var thumbtackPreference by remember(currentBeequip.id) { mutableStateOf<String?>(null) }
     var showBeequipDialog by remember { mutableStateOf(false) }
 
     val unwaxableBeequips = remember {
@@ -100,6 +101,81 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
     var optimizationResult by remember { mutableStateOf<OptimizationResult?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isAnalyzing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(
+        currentBeequip.id,
+        potential,
+        useGuideRules,
+        strategyChoice,
+        thumbtackPreference,
+        waxSlots.toList(),
+        waxSlots.map { listOf(it.isApplied, it.waxType, it.succeeded) },
+        ownedStatValues.toMap(),
+        ownedTokens.toMap()
+    ) {
+        val goals = if (useGuideRules) {
+            listOf(UserStatGoal(currentBeequip.stats.firstOrNull()?.statName ?: "Guide", 1, false))
+        } else {
+            statPriorities.filter { it.value > 0 }.mapNotNull { entry ->
+                val statObj = currentBeequip.stats.find { "${it.kind}_${it.statName}" == entry.key }
+                val targetVal = statTargetValues[entry.key]?.replace(',', '.')?.toDoubleOrNull()
+                statObj?.let { UserStatGoal(it.statName, entry.value, it.causticNeeded, targetVal, it.kind) }
+            }
+        }
+
+        if (useGuideRules || goals.isNotEmpty()) {
+            val appliedWaxes = waxSlots.mapIndexedNotNull { index, slot ->
+                if (slot.isApplied) AppliedWaxSlot(slotNumber = index + 1, waxType = slot.waxType, succeeded = slot.succeeded) else null
+            }
+
+            val parsedStats = buildMap<String, Double?> {
+                currentBeequip.stats.forEach { stat ->
+                    val uniqueKey = "${stat.kind}_${stat.statName}"
+                    val parsed = ownedStatValues[uniqueKey]?.replace(',', '.')?.toDoubleOrNull()
+                    if (parsed != null) {
+                        put(uniqueKey, parsed)
+                    }
+                }
+            }
+
+            if (useGuideRules && currentBeequip.id == "reindeer_antlers" && strategyChoice == null) {
+                optimizationResult = null
+                errorMessage = "Please select your Reindeer Antlers strategy ('Capacity Hive Bonus' or 'Going for Baby Love')."
+            } else if (useGuideRules && currentBeequip.id == "thumbtack") {
+                val rba = parsedStats["hive_bonus_%Red Bee Attack"]
+                if (rba != null && rba >= 3.0 && thumbtackPreference == null) {
+                    optimizationResult = null
+                    errorMessage = "Please select your Thumbtack preference ('Go for Caustic' or 'Play Safe / Hard Wax all 5 times')."
+                } else {
+                    errorMessage = null
+                    optimizationResult = BeequipOptimizerEngine.optimize(
+                        beequip = currentBeequip,
+                        appliedWaxes = appliedWaxes,
+                        goals = goals,
+                        ownedStatValues = parsedStats,
+                        ownedTokens = ownedTokens,
+                        potential = potential,
+                        useGuideRules = useGuideRules,
+                        strategyChoice = strategyChoice,
+                        thumbtackPreference = thumbtackPreference
+                    )
+                }
+            } else {
+                errorMessage = null
+                optimizationResult = BeequipOptimizerEngine.optimize(
+                    beequip = currentBeequip,
+                    appliedWaxes = appliedWaxes,
+                    goals = goals,
+                    ownedStatValues = parsedStats,
+                    ownedTokens = ownedTokens,
+                    potential = potential,
+                    useGuideRules = useGuideRules,
+                    strategyChoice = strategyChoice,
+                    thumbtackPreference = thumbtackPreference
+                )
+            }
+        }
+    }
 
     if (showBeequipDialog) {
         var searchQuery by remember { mutableStateOf("") }
@@ -298,35 +374,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                             onCheckedChange = { useGuideRules = it },
                             enabled = isWorthWaxing
                         )
-                    }
-
-                    if (useGuideRules && currentBeequip.id == "reindeer_antlers") {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "Reindeer Antlers Strategy",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FilterChip(
-                                selected = strategyChoice == "capacity",
-                                onClick = { strategyChoice = "capacity" },
-                                label = { Text("Capacity Hive Bonus", fontSize = 12.sp) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            FilterChip(
-                                selected = strategyChoice == "baby_love",
-                                onClick = { strategyChoice = "baby_love" },
-                                label = { Text("Going for Baby Love", fontSize = 12.sp) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
                     }
                 }
             }
@@ -623,6 +670,66 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
             }
         }
 
+        if (useGuideRules && currentBeequip.id == "reindeer_antlers") {
+            item(key = "reindeer_strategy_card") {
+                PanelCard(contentPadding = PaddingValues(14.dp)) {
+                    Text(
+                        text = "SELECT REINDEER ANTLERS STRATEGY",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextMuted
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = strategyChoice == "capacity",
+                            onClick = { strategyChoice = "capacity" },
+                            label = { Text("Capacity Hive Bonus", fontSize = 11.5.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = strategyChoice == "baby_love",
+                            onClick = { strategyChoice = "baby_love" },
+                            label = { Text("Going for Baby Love", fontSize = 11.5.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (useGuideRules && currentBeequip.id == "thumbtack") {
+            item(key = "thumbtack_preference_card") {
+                PanelCard(contentPadding = PaddingValues(14.dp)) {
+                    Text(
+                        text = "SELECT THUMBTACK PREFERENCE (3+ RBA)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextMuted
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = thumbtackPreference == "caustic",
+                            onClick = { thumbtackPreference = "caustic" },
+                            label = { Text("Go for Caustic", fontSize = 11.5.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = thumbtackPreference == "safe",
+                            onClick = { thumbtackPreference = "safe" },
+                            label = { Text("Play Safe (Hard x5)", fontSize = 11.5.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
         item(key = "run_button") {
             PrimaryActionButton(
                 text = if (isAnalyzing) "Simulating..." else "Run Optimizer",
@@ -644,9 +751,6 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                             return@PrimaryActionButton
                         }
 
-                        errorMessage = null
-                        isAnalyzing = true
-
                         val appliedWaxes = waxSlots.mapIndexedNotNull { index, slot ->
                             if (slot.isApplied) AppliedWaxSlot(slotNumber = index + 1, waxType = slot.waxType, succeeded = slot.succeeded) else null
                         }
@@ -661,6 +765,26 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                             }
                         }
 
+                        if (useGuideRules && currentBeequip.id == "reindeer_antlers" && strategyChoice == null) {
+                            errorMessage = "Please select your Reindeer Antlers strategy ('Capacity Hive Bonus' or 'Going for Baby Love') before running."
+                            optimizationResult = null
+                            isAnalyzing = false
+                            return@PrimaryActionButton
+                        }
+
+                        if (useGuideRules && currentBeequip.id == "thumbtack") {
+                            val rba = parsedStats["hive_bonus_%Red Bee Attack"]
+                            if (rba != null && rba >= 3.0 && thumbtackPreference == null) {
+                                errorMessage = "Please select your Thumbtack preference ('Go for Caustic' or 'Play Safe / Hard Wax all 5 times') before running."
+                                optimizationResult = null
+                                isAnalyzing = false
+                                return@PrimaryActionButton
+                            }
+                        }
+
+                        errorMessage = null
+                        isAnalyzing = true
+
                         optimizationResult = BeequipOptimizerEngine.optimize(
                             beequip = currentBeequip,
                             appliedWaxes = appliedWaxes,
@@ -669,7 +793,8 @@ fun BeequipOptimizerScreen(onNavigate: (String) -> Unit) {
                             ownedTokens = ownedTokens,
                             potential = potential,
                             useGuideRules = useGuideRules,
-                            strategyChoice = strategyChoice
+                            strategyChoice = strategyChoice,
+                            thumbtackPreference = thumbtackPreference
                         )
                         isAnalyzing = false
                     }

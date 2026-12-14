@@ -240,6 +240,16 @@ fun MainMenuScreen(
                     onClick = { onNavigate("beequip_optimizer") }
                 )
             }
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BentoModuleCard(
+                    title = "BSS AI Assistant",
+                    subtitle = "Expert Q&A & Advice",
+                    glyph = ModuleGlyph.OPTIMIZER,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onNavigate("bss_ai_assistant") }
+                )
+            }
         }
 
         // Configuration Section

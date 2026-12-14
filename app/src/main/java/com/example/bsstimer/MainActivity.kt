@@ -91,6 +91,7 @@ private fun resolveScreenTitle(menu: String, selectedGearItem: String?): String 
         "gear_goals" -> selectedGearItem ?: "Gear Goals"
         "bond_calculator" -> "Bond Calculator"
         "beequip_optimizer" -> "Beequip Optimizer"
+        "bss_ai_assistant" -> "BSS AI Assistant"
         else -> cleanTimerLabel(menu)
     }
 }
@@ -99,7 +100,7 @@ private fun resolveBackTarget(menu: String): String {
     return when (menu) {
         "swirled", "caustic" -> "planter"
         "planter", "dispenser", "beesmas", "boss",
-        "Puff/Mondo", "gear_goals", "bond_calculator", "beequip_optimizer" -> "menu"
+        "Puff/Mondo", "gear_goals", "bond_calculator", "beequip_optimizer", "bss_ai_assistant" -> "menu"
         else -> getTimerDetails(menu).second
     }
 }
@@ -183,6 +184,7 @@ fun MainApp(
                     )
                     "bond_calculator" -> BondCalculatorScreen(onNavigate = { menu = it })
                     "beequip_optimizer" -> BeequipOptimizerScreen(onNavigate = { menu = it })
+                    "bss_ai_assistant" -> AiAssistantScreen(onNavigate = { menu = it })
                     else -> TimerOrFallbackScreen(currentMenu, onNavigate = { menu = it })
                 }
             }

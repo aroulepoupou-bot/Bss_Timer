@@ -90,7 +90,9 @@ object BeequipOptimizerEngine {
         if (waxesUsedCount >= 5) {
             val md = ownedStatValues.getStatValue("bee_stat", "Mark Duration") ?: 0.0
             val ar = ownedStatValues.getStatValue("bee_stat", "Ability Rate") ?: 0.0
-            val isFestiveTurp = useGuideRules && beequip.id == "festive_wreath" && md >= 8.0 && ar >= 1.0 && potential >= 4
+            val hah = ownedStatValues.getStatValue("hive_bonus", "Honey At Hive") ?: 0.0
+            val ticketChance = ownedStatValues.getStatValue("hive_bonus", "Ticket Chance") ?: ownedStatValues.getStatValue("bee_stat", "Ticket Chance") ?: 0.0
+            val isFestiveTurp = useGuideRules && beequip.id == "festive_wreath" && md >= 8.0 && ar >= 1.0 && potential >= 4 && md <= 8.0 && hah <= 0.0 && ticketChance <= 0.0
             val isReindeerTurp = useGuideRules && beequip.id == "reindeer_antlers" && strategyChoice == "capacity" && potential >= 5
             val isCandyTurp = useGuideRules && beequip.id == "candy_ring" && potential >= 5
             val isPineconeTurp = useGuideRules && beequip.id == "pinecone" && potential >= 5
@@ -106,7 +108,7 @@ object BeequipOptimizerEngine {
                     totalHardWax = sortedWaxes.count { it.waxType == WaxType.HARD },
                     totalCausticWax = sortedWaxes.count { it.waxType == WaxType.CAUSTIC },
                     totalSwirledWax = sortedWaxes.count { it.waxType == WaxType.SWIRLED },
-                    explanation = "Guide (${beequip.name}): 5 Hard Waxes completed and you landed nothing -> Turpentine it and try again.",
+                    explanation = "Guide (${beequip.name}): 5 Hard Waxes completed and stats not met -> Turpentine it and try again.",
                     proposeTurpentine = true
                 )
             }
@@ -1078,21 +1080,31 @@ object BeequipOptimizerEngine {
             }
         }
 
+        val finalStep = when {
+            currentSlot == 4 && step.exp.isNotEmpty() && !step.exp.contains("5th") -> {
+                step.copy(exp = step.exp + " (Note: 4th wax step — make sure to apply the 5th and final wax next.)")
+            }
+            currentSlot == 5 && step.exp.isNotEmpty() && !step.exp.contains("final") -> {
+                step.copy(exp = step.exp + " (Note: This is the 5th and final wax step.)")
+            }
+            else -> step
+        }
+
         return OptimizationResult(
-            nextRecommendedWax = step.wax,
+            nextRecommendedWax = finalStep.wax,
             status = OptimizationStatus.VERIFIED,
-            successProbability = step.prob,
-            destructionRisk = step.risk,
+            successProbability = finalStep.prob,
+            destructionRisk = finalStep.risk,
             totalSoftWax = sortedWaxes.count { it.waxType == WaxType.SOFT },
             totalHardWax = sortedWaxes.count { it.waxType == WaxType.HARD },
             totalCausticWax = sortedWaxes.count { it.waxType == WaxType.CAUSTIC },
             totalSwirledWax = sortedWaxes.count { it.waxType == WaxType.SWIRLED },
-            explanation = step.exp,
-            activeMethodName = step.activeMethodName,
-            nextConditionsToWatch = step.nextConditionsToWatch,
-            proposeTurpentine = step.proposeTurpentine,
-            isDebugWorthy = step.isDebugWorthy,
-            debugThresholdInfo = step.debugThresholdInfo
+            explanation = finalStep.exp,
+            activeMethodName = finalStep.activeMethodName,
+            nextConditionsToWatch = finalStep.nextConditionsToWatch,
+            proposeTurpentine = finalStep.proposeTurpentine,
+            isDebugWorthy = finalStep.isDebugWorthy,
+            debugThresholdInfo = finalStep.debugThresholdInfo
         )
     }
 

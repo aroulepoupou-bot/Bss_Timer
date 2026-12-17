@@ -251,104 +251,6 @@ fun MainMenuScreen(
                 )
             }
         }
-
-        // Configuration Section
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel(text = "Configuration")
-
-            PanelCard {
-                Text(
-                    text = "Boss Respawn Reduction",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Applied automatically to Coconut Crab, Tunnel Bear, King Beetle, Commando Chick, and Snail.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    AppTextField(
-                        value = reductionRespawn,
-                        onValueChange = onRespawnChange,
-                        label = "Reduction (%)",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
-                    )
-                    PrimaryActionButton(
-                        text = if (savedFeedback) "Saved" else "Save",
-                        containerColor = if (savedFeedback) StatusReady else MaterialTheme.colorScheme.primary,
-                        contentColor = if (savedFeedback) Color(0xFF041C0F) else MaterialTheme.colorScheme.onPrimary,
-                        onClick = {
-                            prefs.edit { putString("reduction_respawn", reductionRespawn) }
-                            savedFeedback = true
-                        },
-                        modifier = Modifier.width(88.dp)
-                    )
-                }
-            }
-
-            PanelCard {
-                Text(
-                    text = "Hive Accent",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Select interface accent color.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThemeOptionTile(
-                        label = "Balloon",
-                        swatch = BalloonPrimary,
-                        selected = themeChoice == "macro_dark",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onThemeChange("macro_dark") }
-                    )
-                    ThemeOptionTile(
-                        label = "Bubble",
-                        swatch = BubblePrimary,
-                        selected = themeChoice == "blue_hive",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onThemeChange("blue_hive") }
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThemeOptionTile(
-                        label = "Flame",
-                        swatch = FlamePrimary,
-                        selected = themeChoice == "red_hive",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onThemeChange("red_hive") }
-                    )
-                    ThemeOptionTile(
-                        label = "Honey",
-                        swatch = HoneyPrimary,
-                        selected = themeChoice == "white_hive",
-                        modifier = Modifier.weight(1f),
-                        onClick = { onThemeChange("white_hive") }
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -406,7 +308,7 @@ private fun BentoModuleCard(
 }
 
 @Composable
-private fun ThemeOptionTile(
+fun ThemeOptionTile(
     label: String,
     swatch: Color,
     selected: Boolean,

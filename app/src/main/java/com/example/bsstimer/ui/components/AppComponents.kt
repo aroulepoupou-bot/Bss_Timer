@@ -551,3 +551,33 @@ fun SearchIcon(
         )
     }
 }
+
+@Composable
+fun SettingsIcon(
+    tint: Color = TextPrimary,
+    modifier: Modifier = Modifier.size(18.dp)
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val cx = w / 2f
+        val cy = h / 2f
+        // Draw outer gear circle / teeth representation
+        drawCircle(
+            color = tint,
+            radius = w * 0.22f,
+            center = Offset(cx, cy),
+            style = stroke
+        )
+        for (i in 0 until 6) {
+            val angle = Math.toRadians((i * 60).toDouble())
+            val x1 = cx + (w * 0.28f * cos(angle)).toFloat()
+            val y1 = cy + (h * 0.28f * sin(angle)).toFloat()
+            val x2 = cx + (w * 0.42f * cos(angle)).toFloat()
+            val y2 = cy + (h * 0.42f * sin(angle)).toFloat()
+            drawLine(tint, Offset(x1, y1), Offset(x2, y2), stroke.width + 0.4.dp.toPx(), StrokeCap.Round)
+        }
+    }
+}
+

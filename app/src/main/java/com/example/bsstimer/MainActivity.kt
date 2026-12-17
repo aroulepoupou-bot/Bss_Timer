@@ -17,7 +17,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,9 +28,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.edit
+import com.example.bsstimer.ui.ThemeOptionTile
+import com.example.bsstimer.ui.components.AppTextField
+import com.example.bsstimer.ui.components.PrimaryActionButton
+import com.example.bsstimer.ui.components.SecondaryActionButton
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.example.bsstimer.data.BeequipRepository
@@ -119,6 +129,8 @@ fun MainApp(
         mutableStateOf(prefs.getString("reduction_respawn", "0") ?: "0")
     }
 
+    var showSettingsDialog by remember { mutableStateOf(false) }
+
     LaunchedEffect(menu) {
         TelemetryHelper.sendEvent(context, "App Navigation", "Navigated to $menu")
     }
@@ -135,6 +147,16 @@ fun MainApp(
         handleBack()
     }
 
+    if (showSettingsDialog) {
+        SettingsDialog(
+            reductionRespawn = reductionRespawn,
+            onRespawnChange = { reductionRespawn = it },
+            themeChoice = themeChoice,
+            onThemeChange = onThemeChange,
+            onDismiss = { showSettingsDialog = false }
+        )
+    }
+
     Scaffold(
         containerColor = BgCanvas,
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -142,7 +164,8 @@ fun MainApp(
             BssTopBar(
                 title = resolveScreenTitle(menu, selectedGearItem),
                 isRoot = menu == "menu",
-                onBack = handleBack
+                onBack = handleBack,
+                onOpenSettings = { showSettingsDialog = true }
             )
         }
     ) { innerPadding ->
@@ -196,7 +219,8 @@ fun MainApp(
 fun BssTopBar(
     title: String,
     isRoot: Boolean,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
     Column(
@@ -250,29 +274,190 @@ fun BssTopBar(
             }
 
             if (isRoot) {
-                Surface(
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, "https://discord.gg/ghnAqsp4hj".toUri())
-                        try {
-                            context.startActivity(intent)
-                        } catch (e: Exception) {
-                            println("Erreur ouverture Discord : ${e.message}")
-                        }
-                    },
-                    shape = RoundedCornerShape(8.dp),
-                    color = DiscordBlurple.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, DiscordBlurple.copy(alpha = 0.35f))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Discord",
-                        color = Color(0xFF9AA4FF),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
+                    Surface(
+                        onClick = onOpenSettings,
+                        shape = RoundedCornerShape(8.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "⚙️ Settings",
+                                color = TextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, "https://discord.gg/ghnAqsp4hj".toUri())
+                            try {
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                println("Erreur ouverture Discord : ${e.message}")
+                            }
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        color = DiscordBlurple.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, DiscordBlurple.copy(alpha = 0.35f))
+                    ) {
+                        Text(
+                            text = "Discord",
+                            color = Color(0xFF9AA4FF),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
         }
         HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+    }
+}
+
+@Composable
+fun SettingsDialog(
+    reductionRespawn: String,
+    onRespawnChange: (String) -> Unit,
+    themeChoice: String,
+    onThemeChange: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
+    var savedFeedback by remember { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = SurfaceBase,
+            border = BorderStroke(1.dp, BorderSubtle),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "⚙️ App Settings",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
+                    SecondaryActionButton(
+                        text = "Close",
+                        onClick = onDismiss,
+                        modifier = Modifier.height(32.dp)
+                    )
+                }
+
+                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+
+                // Boss Respawn Reduction
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Boss Respawn Reduction",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Applied automatically to Coconut Crab, Tunnel Bear, King Beetle, Commando Chick, and Snail.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AppTextField(
+                            value = reductionRespawn,
+                            onValueChange = onRespawnChange,
+                            label = "Reduction (%)",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f)
+                        )
+                        PrimaryActionButton(
+                            text = if (savedFeedback) "Saved" else "Save",
+                            containerColor = if (savedFeedback) StatusReady else MaterialTheme.colorScheme.primary,
+                            contentColor = if (savedFeedback) Color(0xFF041C0F) else MaterialTheme.colorScheme.onPrimary,
+                            onClick = {
+                                prefs.edit { putString("reduction_respawn", reductionRespawn) }
+                                savedFeedback = true
+                            },
+                            modifier = Modifier.width(88.dp)
+                        )
+                    }
+                }
+
+                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+
+                // Hive Accent Theme Choice
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Hive Accent Color",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextPrimary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ThemeOptionTile(
+                            label = "Balloon",
+                            swatch = BalloonPrimary,
+                            selected = themeChoice == "macro_dark",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onThemeChange("macro_dark") }
+                        )
+                        ThemeOptionTile(
+                            label = "Bubble",
+                            swatch = BubblePrimary,
+                            selected = themeChoice == "blue_hive",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onThemeChange("blue_hive") }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ThemeOptionTile(
+                            label = "Flame",
+                            swatch = FlamePrimary,
+                            selected = themeChoice == "red_hive",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onThemeChange("red_hive") }
+                        )
+                        ThemeOptionTile(
+                            label = "Honey",
+                            swatch = HoneyPrimary,
+                            selected = themeChoice == "white_hive",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onThemeChange("white_hive") }
+                        )
+                    }
+                }
+            }
+        }
     }
 }

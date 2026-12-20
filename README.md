@@ -27,7 +27,7 @@ BSS Assistant is a free Android app that remembers your waiting times for you. S
 
 ## How to install
 
-1. Go to the [Releases page](https://github.com/YOUR-USERNAME/BSS-Assistant/releases) and download the newest file called `app-debug.apk`.
+1. Go to the [Releases page](https://github.com/aroulepoupou-bot/Bss_Timer/releases) and download the newest apk.
 2. Open the file on your Android phone (Android 8.0 or newer).
 3. If your phone says it can't install apps from this source, allow it. This is normal for apps that aren't in the Play Store.
 4. Open the app. When it asks for **notifications** and **exact alarms**, say yes.

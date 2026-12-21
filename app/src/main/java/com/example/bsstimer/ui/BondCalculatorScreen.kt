@@ -75,8 +75,10 @@ fun BondCalculatorScreen(onNavigate: (String) -> Unit) {
         }
     }
 
-    val multiplier = (1.0 - (bondBonus / 100.0)).coerceAtLeast(0.01)
-    val singleHoneyCost = (baseCostSum * multiplier).toLong()
+    // Bond From Treats increases the bond earned per treat, so the honey cost
+    // scales by the reciprocal of the bond multiplier (e.g. +30% => / 1.30).
+    val bondMultiplier = 1.0 + (bondBonus / 100.0)
+    val singleHoneyCost = (baseCostSum / bondMultiplier).toLong()
     val totalHiveCost = singleHoneyCost * hiveSlots
     val levelDelta = (targetLevel - currentLevel).coerceAtLeast(0)
 
@@ -194,12 +196,12 @@ fun BondCalculatorScreen(onNavigate: (String) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Bond Discount Applied",
+                    text = "Bond From Treats Bonus",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
                 Text(
-                    text = "-${bondBonus.toInt()}%",
+                    text = "+${bondBonus.toInt()}%",
                     style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle).copy(
                         fontWeight = FontWeight.SemiBold
                     ),

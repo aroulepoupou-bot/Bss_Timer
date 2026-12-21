@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.bsstimer.ui.components.*
 import com.example.bsstimer.ui.theme.*
+import com.example.bsstimer.util.t
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -96,10 +97,10 @@ fun MainMenuScreen(
         if (pinnedTimers.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionLabel(
-                    text = "Pinned Timers",
+                    text = t("pinned timers"),
                     trailing = {
                         Text(
-                            text = "${pinnedTimers.size} tracked",
+                            text = t("tracked_count", pinnedTimers.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextMuted
                         )
@@ -155,7 +156,7 @@ fun MainMenuScreen(
                                     )
                                 } else {
                                     StatusBadge(
-                                        text = "READY",
+                                        text = t("ready"),
                                         textColor = StatusReady,
                                         containerColor = StatusReadyContainer
                                     )
@@ -174,20 +175,20 @@ fun MainMenuScreen(
 
         // Modules Bento Grid
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel(text = "Modules")
+            SectionLabel(text = t("modules"))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BentoModuleCard(
-                    title = "Planters",
-                    subtitle = "Swirled & Caustic",
+                    title = t("planters"),
+                    subtitle = t("planters_sub"),
                     glyph = ModuleGlyph.PLANTERS,
                     isHighlighted = highlightedTutorialStep == 4,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("planter") }
                 )
                 BentoModuleCard(
-                    title = "Dispensers",
-                    subtitle = "Field cooldowns",
+                    title = t("dispensers"),
+                    subtitle = t("dispensers_sub"),
                     glyph = ModuleGlyph.DISPENSERS,
                     isHighlighted = highlightedTutorialStep == 5,
                     modifier = Modifier.weight(1f),
@@ -197,15 +198,15 @@ fun MainMenuScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BentoModuleCard(
-                    title = "Beesmas",
-                    subtitle = "Seasonal timers",
+                    title = t("beesmas"),
+                    subtitle = t("beesmas_sub"),
                     glyph = ModuleGlyph.BEESMAS,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("beesmas") }
                 )
                 BentoModuleCard(
-                    title = "Bosses",
-                    subtitle = "Respawn tracking",
+                    title = t("bosses"),
+                    subtitle = t("bosses_sub"),
                     glyph = ModuleGlyph.BOSSES,
                     isHighlighted = highlightedTutorialStep == 6,
                     modifier = Modifier.weight(1f),
@@ -215,16 +216,16 @@ fun MainMenuScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BentoModuleCard(
-                    title = "Puff & Mondo",
-                    subtitle = "Scheduled alerts",
+                    title = t("puff & mondo"),
+                    subtitle = t("puff_sub"),
                     glyph = ModuleGlyph.ALERTS,
                     isHighlighted = highlightedTutorialStep == 7,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("Puff/Mondo") }
                 )
                 BentoModuleCard(
-                    title = "Gear Goals",
-                    subtitle = "Craft & blender tree",
+                    title = t("gear goals"),
+                    subtitle = t("gear_sub"),
                     glyph = ModuleGlyph.GEAR,
                     isHighlighted = highlightedTutorialStep == 8,
                     modifier = Modifier.weight(1f),
@@ -234,16 +235,16 @@ fun MainMenuScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BentoModuleCard(
-                    title = "Bond Calculator",
-                    subtitle = "Level 1–25 cost",
+                    title = t("bond calculator"),
+                    subtitle = t("bond_sub"),
                     glyph = ModuleGlyph.CALCULATOR,
                     isHighlighted = highlightedTutorialStep == 9,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("bond_calculator") }
                 )
                 BentoModuleCard(
-                    title = "Beequip Optimizer",
-                    subtitle = "Wax solver",
+                    title = t("beequip optimizer"),
+                    subtitle = t("beequip_sub"),
                     glyph = ModuleGlyph.OPTIMIZER,
                     isHighlighted = highlightedTutorialStep in 10..13,
                     modifier = Modifier.weight(1f),
@@ -253,8 +254,8 @@ fun MainMenuScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BentoModuleCard(
-                    title = "BSS AI Assistant",
-                    subtitle = "Disabled (Désactivé)",
+                    title = t("bss ai assistant"),
+                    subtitle = t("disabled"),
                     glyph = ModuleGlyph.OPTIMIZER,
                     enabled = false,
                     modifier = Modifier.weight(1f),
@@ -418,26 +419,26 @@ fun PlanterMenuScreen(onNavigate: (String) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        SectionLabel(text = "Wax Rotations")
+        SectionLabel(text = t("wax rotations"))
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BentoModuleCard(
-                title = "Swirled",
-                subtitle = "10 field rotations",
+                title = t("swirled"),
+                subtitle = t("planters_sub"),
                 glyph = ModuleGlyph.PLANTERS,
                 modifier = Modifier.weight(1f),
                 onClick = { onNavigate("swirled") }
             )
             BentoModuleCard(
-                title = "Caustic",
-                subtitle = "8 field rotations",
+                title = t("caustic"),
+                subtitle = t("planters_sub"),
                 glyph = ModuleGlyph.OPTIMIZER,
                 modifier = Modifier.weight(1f),
                 onClick = { onNavigate("caustic") }
             )
         }
 
-        SectionLabel(text = "Endgame Planters")
+        SectionLabel(text = t("endgame planters"))
 
         PanelCard(contentPadding = PaddingValues(0.dp)) {
             endgamePlanters.forEachIndexed { index, item ->
@@ -466,7 +467,7 @@ fun SwirledMenuScreen(onNavigate: (String) -> Unit) {
         )
     }
     TimerCategoryListScreen(
-        sectionTitle = "Field Rotations",
+        sectionTitle = t("field rotations"),
         items = items,
         onNavigate = onNavigate
     )
@@ -482,7 +483,7 @@ fun CausticMenuScreen(onNavigate: (String) -> Unit) {
         )
     }
     TimerCategoryListScreen(
-        sectionTitle = "Field Rotations",
+        sectionTitle = t("field rotations"),
         items = items,
         onNavigate = onNavigate
     )
@@ -497,7 +498,7 @@ fun DispenserMenuScreen(onNavigate: (String) -> Unit) {
         )
     }
     TimerCategoryListScreen(
-        sectionTitle = "Dispensers",
+        sectionTitle = t("dispensers"),
         items = items,
         onNavigate = onNavigate
     )
@@ -513,7 +514,7 @@ fun BeesmasMenuScreen(onNavigate: (String) -> Unit) {
         )
     }
     TimerCategoryListScreen(
-        sectionTitle = "Seasonal Cooldowns",
+        sectionTitle = t("seasonal cooldowns"),
         items = items,
         onNavigate = onNavigate
     )
@@ -528,7 +529,7 @@ fun BossMenuScreen(onNavigate: (String) -> Unit) {
         )
     }
     TimerCategoryListScreen(
-        sectionTitle = "Mob & Boss Cooldowns",
+        sectionTitle = t("mob & boss cooldowns"),
         items = items,
         onNavigate = onNavigate
     )
@@ -563,7 +564,7 @@ fun TimerCategoryListScreen(
                 text = sectionTitle,
                 trailing = {
                     Text(
-                        text = "${items.size} items",
+                        text = t("items_count", items.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMuted
                     )

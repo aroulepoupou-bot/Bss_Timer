@@ -29,6 +29,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.bsstimer.AlarmReceiver
 import com.example.bsstimer.ui.components.*
 import com.example.bsstimer.ui.theme.*
+import com.example.bsstimer.util.t
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -95,13 +96,13 @@ fun TimerOrFallbackScreen(menu: String, onNavigate: (String) -> Unit) {
         ) {
             PanelCard {
                 Text(
-                    text = "Unknown section: $menu",
+                    text = t("unknown_section", menu),
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 PrimaryActionButton(
-                    text = "Return to Dashboard",
+                    text = t("return_dashboard"),
                     onClick = { onNavigate("menu") },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -157,13 +158,14 @@ fun TimerItem(nom: String, duree: Int) {
         }
     }
 
+    val notifDisabledMsg = t("notifications_timer")
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (!isGranted) {
             android.widget.Toast.makeText(
                 context,
-                "Notifications disabled. Timer will run in-app only.",
+                notifDisabledMsg,
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         }
@@ -192,9 +194,9 @@ fun TimerItem(nom: String, duree: Int) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (supportsReduction && reduction > 0) {
-                        "Duration: ${formatDurationShort(effectiveDuration)} (-$reduction% respawn)"
+                        t("duration_respawn", formatDurationShort(effectiveDuration), reduction)
                     } else {
-                        "Base duration: ${formatDurationShort(duree)}"
+                        t("base_duration", formatDurationShort(duree))
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
@@ -202,7 +204,7 @@ fun TimerItem(nom: String, duree: Int) {
             }
 
             StatusBadge(
-                text = if (isRunning) "ACTIVE" else "READY",
+                text = if (isRunning) t("active") else t("ready"),
                 textColor = if (isRunning) MaterialTheme.colorScheme.primary else StatusReady,
                 containerColor = if (isRunning) MaterialTheme.colorScheme.primaryContainer else StatusReadyContainer,
                 dotColor = if (isRunning) MaterialTheme.colorScheme.primary else StatusReady
@@ -225,7 +227,7 @@ fun TimerItem(nom: String, duree: Int) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = if (isRunning) formatCountdown(remainingSec) else "Ready",
+                    text = if (isRunning) formatCountdown(remainingSec) else t("ready"),
                     style = TabularNumberStyle.copy(
                         fontSize = 32.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -256,7 +258,7 @@ fun TimerItem(nom: String, duree: Int) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             PrimaryActionButton(
-                text = if (isRunning) "Restart" else "Start",
+                text = if (isRunning) t("restart") else t("start"),
                 modifier = Modifier.weight(1.2f),
                 onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -308,7 +310,7 @@ fun TimerItem(nom: String, duree: Int) {
             )
 
             SecondaryActionButton(
-                text = "Reset",
+                text = t("reset"),
                 modifier = Modifier.weight(1f),
                 onClick = {
                     finTimer = 0L
@@ -358,7 +360,7 @@ fun TimerItem(nom: String, duree: Int) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (isPinned) "Pinned to Dashboard" else "Pin to Dashboard",
+                    text = if (isPinned) t("pinned to dashboard") else t("pin to dashboard"),
                     color = if (isPinned) TextPrimary else TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold

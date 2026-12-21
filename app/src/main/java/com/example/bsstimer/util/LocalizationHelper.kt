@@ -26,10 +26,13 @@ object LocalizationHelper {
             "restart" -> when (lang) { "fr" -> "Redémarrer"; "es" -> "Reiniciar"; "de" -> "Neustarten"; "zh" -> "重新开始"; "pt" -> "Reiniciar"; else -> "Restart" }
             "reset" -> when (lang) { "fr" -> "Réinitialiser"; "es" -> "Restablecer"; "de" -> "Zurücksetzen"; "zh" -> "重置"; "pt" -> "Redefinir"; else -> "Reset" }
             "ready" -> when (lang) { "fr" -> "Prêt"; "es" -> "Listo"; "de" -> "Bereit"; "zh" -> "就绪"; "pt" -> "Pronto"; else -> "Ready" }
+            "disabled" -> when (lang) { "fr" -> "Désactivé"; "es" -> "Desactivado"; "de" -> "Deaktiviert"; "zh" -> "已禁用"; "pt" -> "Desativado"; else -> "Disabled" }
             "active" -> when (lang) { "fr" -> "Actif"; "es" -> "Activo"; "de" -> "Aktiv"; "zh" -> "进行中"; "pt" -> "Ativo"; else -> "Active" }
             "pin to dashboard" -> when (lang) { "fr" -> "Épingler au tableau de bord"; "es" -> "Fijar en el panel"; "de" -> "An Dashboard anheften"; "zh" -> "固定到仪表板"; "pt" -> "Fixar no painel"; else -> "Pin to Dashboard" }
             "pinned to dashboard" -> when (lang) { "fr" -> "Épinglé au tableau de bord"; "es" -> "Fijado en el panel"; "de" -> "Angeheftet"; "zh" -> "已固定到仪表板"; "pt" -> "Fixado no painel"; else -> "Pinned to Dashboard" }
             "base duration:" -> when (lang) { "fr" -> "Durée de base : "; "es" -> "Duración base: "; "de" -> "Basisdauer: "; "zh" -> "基础时长："; "pt" -> "Duração base: "; else -> "Base duration: " }
+            "base_duration" -> when (lang) { "fr" -> "Durée de base : %s"; "es" -> "Duración base: %s"; "de" -> "Basisdauer: %s"; "zh" -> "基础时长：%s"; "pt" -> "Duração base: %s"; else -> "Base duration: %s" }
+            "duration_respawn" -> when (lang) { "fr" -> "Durée : %s (-%d%% respawn)"; "es" -> "Duración: %s (-%d%% reaparición)"; "de" -> "Dauer: %s (-%d%% Respawn)"; "zh" -> "时长：%s（缩短 %d%%）"; "pt" -> "Duração: %s (-%d%% respawn)"; else -> "Duration: %s (-%d%% respawn)" }
             "duration:" -> when (lang) { "fr" -> "Durée : "; "es" -> "Duración: "; "de" -> "Dauer: "; "zh" -> "时长："; "pt" -> "Duração: "; else -> "Duration: " }
 
             // Sections & Modules

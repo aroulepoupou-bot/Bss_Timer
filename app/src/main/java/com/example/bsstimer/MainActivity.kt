@@ -10,7 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -25,6 +25,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -167,6 +168,26 @@ fun MainApp(
         handleBack()
     }
 
+    val getMenuForStep: (Int) -> String = { step ->
+        when (step) {
+            in 1..9 -> "menu"
+            in 10..13 -> "beequip_optimizer"
+            else -> "menu"
+        }
+    }
+
+    LaunchedEffect(tutorialStep, showTutorial) {
+        if (showTutorial) {
+            if (tutorialStep != 2) {
+                showSettingsDialog = false
+            }
+            val targetMenu = getMenuForStep(tutorialStep)
+            if (menu != targetMenu) {
+                menu = targetMenu
+            }
+        }
+    }
+
     if (showSettingsDialog) {
         SettingsDialog(
             reductionRespawn = reductionRespawn,
@@ -178,6 +199,7 @@ fun MainApp(
             onReplayTutorial = {
                 tutorialStep = 1
                 menu = "menu"
+                showSettingsDialog = false
                 showTutorial = true
             },
             onDismiss = { showSettingsDialog = false }
@@ -191,8 +213,14 @@ fun MainApp(
             BssTopBar(
                 title = resolveScreenTitle(menu, selectedGearItem),
                 isRoot = menu == "menu",
+                highlightedTutorialStep = if (showTutorial) tutorialStep else null,
                 onBack = handleBack,
-                onOpenSettings = { showSettingsDialog = true }
+                onOpenSettings = {
+                    showSettingsDialog = true
+                    if (showTutorial && tutorialStep == 2) {
+                        if (tutorialStep < 13) tutorialStep++
+                    }
+                }
             )
         }
     ) { innerPadding ->
@@ -234,34 +262,23 @@ fun MainApp(
                         onNavigate = { menu = it }
                     )
                     "bond_calculator" -> BondCalculatorScreen(onNavigate = { menu = it })
-                    "beequip_optimizer" -> BeequipOptimizerScreen(onNavigate = { menu = it })
+                    "beequip_optimizer" -> BeequipOptimizerScreen(
+                        onNavigate = { menu = it },
+                        highlightedTutorialStep = if (showTutorial) tutorialStep else null
+                    )
                     "bss_ai_assistant" -> AiAssistantScreen(onNavigate = { menu = it })
                     else -> TimerOrFallbackScreen(currentMenu, onNavigate = { menu = it })
                 }
             }
 
             if (showTutorial) {
-                val getMenuForStep: (Int) -> String = { step ->
-                    when (step) {
-                        1, 2, 3 -> "menu"
-                        4 -> "planter"
-                        5 -> "dispenser"
-                        6 -> "boss"
-                        7 -> "Puff/Mondo"
-                        8 -> "gear_goals"
-                        9 -> "bond_calculator"
-                        10, 11, 12, 13 -> "beequip_optimizer"
-                        14 -> "menu"
-                        else -> "menu"
-                    }
-                }
                 TutorialSpotlightOverlay(
                     step = tutorialStep,
-                    totalSteps = 14,
+                    totalSteps = 13,
                     appLanguage = appLanguage,
                     onLanguageChange = onLanguageChange,
                     onNext = {
-                        if (tutorialStep < 14) {
+                        if (tutorialStep < 13) {
                             tutorialStep++
                             menu = getMenuForStep(tutorialStep)
                         } else {
@@ -291,9 +308,31 @@ fun MainApp(
 fun BssTopBar(
     title: String,
     isRoot: Boolean,
+    highlightedTutorialStep: Int? = null,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit = {}
 ) {
+    val isSettingsHighlighted = highlightedTutorialStep == 2
+    val infiniteTransition = rememberInfiniteTransition(label = "settings_glow")
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.5f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "settings_pulse"
+    )
+    val scaleAnim by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (isSettingsHighlighted) 1.08f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "settings_scale"
+    )
+
     val context = LocalContext.current
     Column(
         modifier = Modifier
@@ -350,23 +389,48 @@ fun BssTopBar(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        onClick = onOpenSettings,
-                        shape = RoundedCornerShape(8.dp),
-                        color = SurfaceElevated,
-                        border = BorderStroke(1.dp, BorderSubtle),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
+                    Box {
+                        Surface(
+                            onClick = onOpenSettings,
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSettingsHighlighted) MaterialTheme.colorScheme.primaryContainer else SurfaceElevated,
+                            border = BorderStroke(
+                                width = if (isSettingsHighlighted) 3.dp else 1.dp,
+                                color = if (isSettingsHighlighted) MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha) else BorderSubtle
+                            ),
+                            modifier = Modifier
+                                .height(32.dp)
+                                .scale(if (isSettingsHighlighted) scaleAnim else 1f)
                         ) {
-                            Text(
-                                text = "⚙️ Settings",
-                                color = TextPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Box(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "⚙️ Settings",
+                                    color = if (isSettingsHighlighted) MaterialTheme.colorScheme.primary else TextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+
+                        if (isSettingsHighlighted) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 6.dp, y = (-10).dp)
+                            ) {
+                                Text(
+                                    text = "🎯 CLICK HERE",
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
 

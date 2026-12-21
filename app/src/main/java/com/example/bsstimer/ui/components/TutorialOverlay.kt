@@ -25,7 +25,7 @@ import com.example.bsstimer.util.t
 @Composable
 fun TutorialSpotlightOverlay(
     step: Int,
-    totalSteps: Int = 14,
+    totalSteps: Int = 13,
     appLanguage: String,
     onLanguageChange: (String) -> Unit,
     onNext: () -> Unit,
@@ -44,15 +44,13 @@ fun TutorialSpotlightOverlay(
     )
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.25f)) // ultra-soft tint so background is fully un-greyned / visible
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.BottomCenter
     ) {
         // Docked at the bottom with pointer arrow pointing up towards the highlighted feature
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.BottomCenter)
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -162,38 +160,85 @@ fun TutorialSpotlightOverlay(
 
                             HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
 
-                            // Step 1: Language Picker inside Tutorial
+                            // Step 1: Language Picker inside Tutorial with Target Highlight
                             if (currentStep == 1) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(
-                                        text = t("language_title"),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = TextSecondary
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                val langPulseAlpha by infiniteTransition.animateFloat(
+                                    initialValue = 0.5f,
+                                    targetValue = 1f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(600, easing = FastOutSlowInEasing),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "lang_pulse"
+                                )
+
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                                    border = BorderStroke(
+                                        width = 2.5.dp,
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = langPulseAlpha)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        listOf("en" to "EN 🇬🇧", "fr" to "FR 🇫🇷", "es" to "ES 🇪🇸").forEach { (code, label) ->
-                                            FilterChip(
-                                                selected = appLanguage == code,
-                                                onClick = { onLanguageChange(code) },
-                                                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                                                modifier = Modifier.weight(1f)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = t("language_title"),
+                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.primary
                                             )
+                                            Surface(
+                                                shape = RoundedCornerShape(20.dp),
+                                                color = MaterialTheme.colorScheme.primary
+                                            ) {
+                                                Text(
+                                                    text = "🎯 CHOOSE YOUR LANGUAGE",
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                )
+                                            }
                                         }
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        listOf("de" to "DE 🇩🇪", "zh" to "ZH 🇨🇳", "pt" to "PT 🇵🇹").forEach { (code, label) ->
-                                            FilterChip(
-                                                selected = appLanguage == code,
-                                                onClick = { onLanguageChange(code) },
-                                                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                                                modifier = Modifier.weight(1f)
-                                            )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            listOf("en" to "EN 🇬🇧", "fr" to "FR 🇫🇷", "es" to "ES 🇪🇸").forEach { (code, label) ->
+                                                FilterChip(
+                                                    selected = appLanguage == code,
+                                                    onClick = {
+                                                        onLanguageChange(code)
+                                                        onNext()
+                                                    },
+                                                    label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            listOf("de" to "DE 🇩🇪", "zh" to "ZH 🇨🇳", "pt" to "PT 🇵🇹").forEach { (code, label) ->
+                                                FilterChip(
+                                                    selected = appLanguage == code,
+                                                    onClick = {
+                                                        onLanguageChange(code)
+                                                        onNext()
+                                                    },
+                                                    label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
                                         }
                                     }
                                 }

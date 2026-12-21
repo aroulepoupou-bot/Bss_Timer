@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -94,20 +95,44 @@ fun MainMenuScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // Pinned Timers
-        if (pinnedTimers.isNotEmpty()) {
+        val isPinnedHighlighted = highlightedTutorialStep == 3
+        val displayPinnedTimers = if (pinnedTimers.isNotEmpty()) pinnedTimers else if (isPinnedHighlighted) listOf("🍓 Strawberry", "🥥 Coconut") else emptyList()
+
+        if (displayPinnedTimers.isNotEmpty()) {
+            val infiniteTransition = rememberInfiniteTransition(label = "pinned_glow")
+            val pulseAlpha by infiniteTransition.animateFloat(
+                initialValue = 0.5f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(600, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "pinned_pulse"
+            )
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionLabel(
                     text = t("pinned timers"),
                     trailing = {
                         Text(
-                            text = t("tracked_count", pinnedTimers.size),
+                            text = t("tracked_count", displayPinnedTimers.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextMuted
                         )
                     }
                 )
-                PanelCard(contentPadding = PaddingValues(0.dp)) {
-                    pinnedTimers.forEachIndexed { index, timerName ->
+                Box {
+                    PanelCard(
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = if (isPinnedHighlighted) 3.5.dp else 0.dp,
+                                color = if (isPinnedHighlighted) MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha) else Color.Transparent,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                    ) {
+                        displayPinnedTimers.forEachIndexed { index, timerName ->
                         val finTimer = prefs.getLong("fin_$timerName", 0L)
                         val isRunning = finTimer > currentTimeMillis
 
@@ -170,6 +195,26 @@ fun MainMenuScreen(
                         }
                     }
                 }
+
+                if (isPinnedHighlighted) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-8).dp, y = (-10).dp)
+                    ) {
+                        Text(
+                            text = "🎯 CLICK HERE",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+        }
             }
         }
 
@@ -258,13 +303,13 @@ fun MainMenuScreen(
                     subtitle = t("disabled"),
                     glyph = ModuleGlyph.OPTIMIZER,
                     enabled = false,
+                    isHighlighted = highlightedTutorialStep == 14,
                     modifier = Modifier.weight(1f),
                     onClick = {}
                 )
             }
         }
     }
-}
 
 @Composable
 private fun BentoModuleCard(
@@ -296,50 +341,72 @@ private fun BentoModuleCard(
         label = "bento_scale"
     )
 
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.scale(if (isHighlighted) scaleAnim else 1f),
-        shape = RoundedCornerShape(12.dp),
-        color = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else (if (enabled) SurfaceBase else SurfaceBase.copy(alpha = 0.4f)),
-        border = BorderStroke(
-            width = if (isHighlighted) 3.dp else 1.dp,
-            color = if (isHighlighted) MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha) else (if (enabled) BorderSubtle else BorderSubtle.copy(alpha = 0.2f))
-        ),
-        shadowElevation = if (isHighlighted) 14.dp else 0.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    Box(modifier = modifier) {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .scale(if (isHighlighted) scaleAnim else 1f),
+            shape = RoundedCornerShape(12.dp),
+            color = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else (if (enabled) SurfaceBase else SurfaceBase.copy(alpha = 0.4f)),
+            border = BorderStroke(
+                width = if (isHighlighted) 3.5.dp else 1.dp,
+                color = if (isHighlighted) MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha) else (if (enabled) BorderSubtle else BorderSubtle.copy(alpha = 0.2f))
+            ),
+            shadowElevation = if (isHighlighted) 16.dp else 0.dp
         ) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = if (isHighlighted || enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                modifier = Modifier.size(34.dp)
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    ModuleIcon(
-                        glyph = glyph,
-                        tint = if (enabled) MaterialTheme.colorScheme.primary else TextSecondary.copy(alpha = 0.4f),
-                        modifier = Modifier.size(18.dp)
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (isHighlighted || enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ModuleIcon(
+                            glyph = glyph,
+                            tint = if (enabled) MaterialTheme.colorScheme.primary else TextSecondary.copy(alpha = 0.4f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        color = if (enabled) TextPrimary else TextSecondary.copy(alpha = 0.5f),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        color = if (enabled) TextSecondary else TextSecondary.copy(alpha = 0.4f),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+        }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (isHighlighted) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = (-8).dp)
+            ) {
                 Text(
-                    text = title,
-                    color = if (isHighlighted) MaterialTheme.colorScheme.primary else (if (enabled) TextPrimary else TextSecondary.copy(alpha = 0.5f)),
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    color = if (enabled) TextSecondary else TextSecondary.copy(alpha = 0.4f),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = "🎯 CLICK HERE",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
         }

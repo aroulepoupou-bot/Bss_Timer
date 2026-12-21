@@ -1,6 +1,7 @@
 package com.example.bsstimer.ui
 
 import android.content.Context
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -39,6 +41,7 @@ fun MainMenuScreen(
     onRespawnChange: (String) -> Unit,
     themeChoice: String,
     onThemeChange: (String) -> Unit,
+    highlightedTutorialStep: Int? = null,
     onNavigate: (String) -> Unit
 ) {
     val localContext = LocalContext.current
@@ -178,6 +181,7 @@ fun MainMenuScreen(
                     title = "Planters",
                     subtitle = "Swirled & Caustic",
                     glyph = ModuleGlyph.PLANTERS,
+                    isHighlighted = highlightedTutorialStep == 4,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("planter") }
                 )
@@ -185,6 +189,7 @@ fun MainMenuScreen(
                     title = "Dispensers",
                     subtitle = "Field cooldowns",
                     glyph = ModuleGlyph.DISPENSERS,
+                    isHighlighted = highlightedTutorialStep == 5,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("dispenser") }
                 )
@@ -202,6 +207,7 @@ fun MainMenuScreen(
                     title = "Bosses",
                     subtitle = "Respawn tracking",
                     glyph = ModuleGlyph.BOSSES,
+                    isHighlighted = highlightedTutorialStep == 6,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("boss") }
                 )
@@ -212,6 +218,7 @@ fun MainMenuScreen(
                     title = "Puff & Mondo",
                     subtitle = "Scheduled alerts",
                     glyph = ModuleGlyph.ALERTS,
+                    isHighlighted = highlightedTutorialStep == 7,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("Puff/Mondo") }
                 )
@@ -219,6 +226,7 @@ fun MainMenuScreen(
                     title = "Gear Goals",
                     subtitle = "Craft & blender tree",
                     glyph = ModuleGlyph.GEAR,
+                    isHighlighted = highlightedTutorialStep == 8,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("gear_goals") }
                 )
@@ -229,6 +237,7 @@ fun MainMenuScreen(
                     title = "Bond Calculator",
                     subtitle = "Level 1–25 cost",
                     glyph = ModuleGlyph.CALCULATOR,
+                    isHighlighted = highlightedTutorialStep == 9,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("bond_calculator") }
                 )
@@ -236,6 +245,7 @@ fun MainMenuScreen(
                     title = "Beequip Optimizer",
                     subtitle = "Wax solver",
                     glyph = ModuleGlyph.OPTIMIZER,
+                    isHighlighted = highlightedTutorialStep in 10..13,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate("beequip_optimizer") }
                 )
@@ -244,10 +254,11 @@ fun MainMenuScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BentoModuleCard(
                     title = "BSS AI Assistant",
-                    subtitle = "Expert Q&A & Advice",
+                    subtitle = "Disabled (Désactivé)",
                     glyph = ModuleGlyph.OPTIMIZER,
+                    enabled = false,
                     modifier = Modifier.weight(1f),
-                    onClick = { onNavigate("bss_ai_assistant") }
+                    onClick = {}
                 )
             }
         }
@@ -260,14 +271,41 @@ private fun BentoModuleCard(
     subtitle: String,
     glyph: ModuleGlyph,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isHighlighted: Boolean = false,
     onClick: () -> Unit
 ) {
+    val infiniteTransition = rememberInfiniteTransition(label = "bento_glow")
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.5f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bento_pulse"
+    )
+    val scaleAnim by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (isHighlighted) 1.05f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bento_scale"
+    )
+
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        enabled = enabled,
+        modifier = modifier.scale(if (isHighlighted) scaleAnim else 1f),
         shape = RoundedCornerShape(12.dp),
-        color = SurfaceBase,
-        border = BorderStroke(1.dp, BorderSubtle)
+        color = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else (if (enabled) SurfaceBase else SurfaceBase.copy(alpha = 0.4f)),
+        border = BorderStroke(
+            width = if (isHighlighted) 3.dp else 1.dp,
+            color = if (isHighlighted) MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha) else (if (enabled) BorderSubtle else BorderSubtle.copy(alpha = 0.2f))
+        ),
+        shadowElevation = if (isHighlighted) 14.dp else 0.dp
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -275,13 +313,13 @@ private fun BentoModuleCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = if (isHighlighted || enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                 modifier = Modifier.size(34.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     ModuleIcon(
                         glyph = glyph,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = if (enabled) MaterialTheme.colorScheme.primary else TextSecondary.copy(alpha = 0.4f),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -290,14 +328,14 @@ private fun BentoModuleCard(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
-                    color = TextPrimary,
+                    color = if (isHighlighted) MaterialTheme.colorScheme.primary else (if (enabled) TextPrimary else TextSecondary.copy(alpha = 0.5f)),
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
-                    color = TextSecondary,
+                    color = if (enabled) TextSecondary else TextSecondary.copy(alpha = 0.4f),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

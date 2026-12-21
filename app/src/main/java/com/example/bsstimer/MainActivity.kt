@@ -45,8 +45,11 @@ import com.example.bsstimer.ui.*
 import com.example.bsstimer.ui.components.BackArrowIcon
 import com.example.bsstimer.ui.components.HexagonBrandIcon
 import com.example.bsstimer.ui.components.cleanTimerLabel
+import com.example.bsstimer.ui.components.TutorialSpotlightOverlay
 import com.example.bsstimer.ui.theme.*
+import com.example.bsstimer.util.LocalAppLanguage
 import com.example.bsstimer.util.TelemetryHelper
+import com.example.bsstimer.util.t
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -74,15 +77,25 @@ class MainActivity : ComponentActivity() {
             var themeChoice by remember {
                 mutableStateOf(prefs.getString("app_theme", "macro_dark") ?: "macro_dark")
             }
+            var appLanguage by remember {
+                mutableStateOf(prefs.getString("app_language", "en") ?: "en")
+            }
 
             BssTimerTheme(themeChoiceOverride = themeChoice) {
-                MainApp(
-                    themeChoice = themeChoice,
-                    onThemeChange = { newTheme ->
-                        themeChoice = newTheme
-                        prefs.edit { putString("app_theme", newTheme) }
-                    }
-                )
+                CompositionLocalProvider(LocalAppLanguage provides appLanguage) {
+                    MainApp(
+                        themeChoice = themeChoice,
+                        onThemeChange = { newTheme ->
+                            themeChoice = newTheme
+                            prefs.edit { putString("app_theme", newTheme) }
+                        },
+                        appLanguage = appLanguage,
+                        onLanguageChange = { newLang ->
+                            appLanguage = newLang
+                            prefs.edit { putString("app_language", newLang) }
+                        }
+                    )
+                }
             }
         }
     }
@@ -118,7 +131,9 @@ private fun resolveBackTarget(menu: String): String {
 @Composable
 fun MainApp(
     themeChoice: String,
-    onThemeChange: (String) -> Unit
+    onThemeChange: (String) -> Unit,
+    appLanguage: String,
+    onLanguageChange: (String) -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
@@ -128,6 +143,11 @@ fun MainApp(
     var reductionRespawn by remember {
         mutableStateOf(prefs.getString("reduction_respawn", "0") ?: "0")
     }
+
+    var showTutorial by remember {
+        mutableStateOf(!prefs.getBoolean("tutorial_completed_v1", false))
+    }
+    var tutorialStep by remember { mutableIntStateOf(1) }
 
     var showSettingsDialog by remember { mutableStateOf(false) }
 
@@ -153,6 +173,13 @@ fun MainApp(
             onRespawnChange = { reductionRespawn = it },
             themeChoice = themeChoice,
             onThemeChange = onThemeChange,
+            appLanguage = appLanguage,
+            onLanguageChange = onLanguageChange,
+            onReplayTutorial = {
+                tutorialStep = 1
+                menu = "menu"
+                showTutorial = true
+            },
             onDismiss = { showSettingsDialog = false }
         )
     }
@@ -188,6 +215,7 @@ fun MainApp(
                         onRespawnChange = { reductionRespawn = it },
                         themeChoice = themeChoice,
                         onThemeChange = onThemeChange,
+                        highlightedTutorialStep = if (showTutorial) tutorialStep else null,
                         onNavigate = { target ->
                             selectedGearItem = null
                             menu = target
@@ -210,6 +238,50 @@ fun MainApp(
                     "bss_ai_assistant" -> AiAssistantScreen(onNavigate = { menu = it })
                     else -> TimerOrFallbackScreen(currentMenu, onNavigate = { menu = it })
                 }
+            }
+
+            if (showTutorial) {
+                val getMenuForStep: (Int) -> String = { step ->
+                    when (step) {
+                        1, 2, 3 -> "menu"
+                        4 -> "planter"
+                        5 -> "dispenser"
+                        6 -> "boss"
+                        7 -> "Puff/Mondo"
+                        8 -> "gear_goals"
+                        9 -> "bond_calculator"
+                        10, 11, 12, 13 -> "beequip_optimizer"
+                        14 -> "menu"
+                        else -> "menu"
+                    }
+                }
+                TutorialSpotlightOverlay(
+                    step = tutorialStep,
+                    totalSteps = 14,
+                    appLanguage = appLanguage,
+                    onLanguageChange = onLanguageChange,
+                    onNext = {
+                        if (tutorialStep < 14) {
+                            tutorialStep++
+                            menu = getMenuForStep(tutorialStep)
+                        } else {
+                            showTutorial = false
+                            menu = "menu"
+                            prefs.edit { putBoolean("tutorial_completed_v1", true) }
+                        }
+                    },
+                    onPrev = {
+                        if (tutorialStep > 1) {
+                            tutorialStep--
+                            menu = getMenuForStep(tutorialStep)
+                        }
+                    },
+                    onSkip = {
+                        showTutorial = false
+                        menu = "menu"
+                        prefs.edit { putBoolean("tutorial_completed_v1", true) }
+                    }
+                )
             }
         }
     }
@@ -332,6 +404,9 @@ fun SettingsDialog(
     onRespawnChange: (String) -> Unit,
     themeChoice: String,
     onThemeChange: (String) -> Unit,
+    appLanguage: String,
+    onLanguageChange: (String) -> Unit,
+    onReplayTutorial: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -368,6 +443,48 @@ fun SettingsDialog(
                         onClick = onDismiss,
                         modifier = Modifier.height(32.dp)
                     )
+                }
+
+                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+
+                // App & AI Language Selection
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = t("language_title"),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = t("language_hint"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("en" to "EN 🇬🇧", "fr" to "FR 🇫🇷", "es" to "ES 🇪🇸").forEach { (code, label) ->
+                            FilterChip(
+                                selected = appLanguage == code,
+                                onClick = { onLanguageChange(code) },
+                                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("de" to "DE 🇩🇪", "zh" to "ZH 🇨🇳", "pt" to "PT 🇵🇹").forEach { (code, label) ->
+                            FilterChip(
+                                selected = appLanguage == code,
+                                onClick = { onLanguageChange(code) },
+                                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
 
                 HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
@@ -457,6 +574,19 @@ fun SettingsDialog(
                         )
                     }
                 }
+
+                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+
+                PrimaryActionButton(
+                    text = t("tutorial_replay"),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    onClick = {
+                        onReplayTutorial()
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }

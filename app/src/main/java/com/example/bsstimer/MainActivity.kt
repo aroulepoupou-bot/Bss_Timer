@@ -156,7 +156,7 @@ fun MainApp(
                 accountSyncJob.value = accountSyncScope.launch {
                     delay(700)
                     try {
-                        AccountClient.pushLocalState(context)
+                        AccountClient.pushLocalState(context, key)
                     } catch (_: Exception) {
                         // Account sync is optional; local timers must keep working offline.
                     }

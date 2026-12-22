@@ -48,15 +48,18 @@ object AccountClient {
         }
     }
 
-    suspend fun pushLocalState(context: Context) = withContext(Dispatchers.IO) {
+    suspend fun pushLocalState(context: Context, changedKey: String? = null) = withContext(Dispatchers.IO) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val server = prefs.getString(SERVER_KEY, null) ?: return@withContext
         val token = prefs.getString(TOKEN_KEY, null) ?: return@withContext
-        val state = JSONObject()
+        val base = normalizeServer(server)
+        val state = request(base, "GET", "/api/sync/state", token = token)
+            .optJSONObject("state")?.optJSONObject("value") ?: JSONObject()
         prefs.all.forEach { (key, value) ->
             if (key !in setOf(SERVER_KEY, TOKEN_KEY, USERNAME_KEY)) state.put(key, encodeValue(value))
         }
-        request(normalizeServer(server), "PUT", "/api/sync/state", JSONObject()
+        if (changedKey != null && changedKey !in prefs.all) state.remove(changedKey)
+        request(base, "PUT", "/api/sync/state", JSONObject()
             .put("state", state)
             .put("timeZone", java.time.ZoneId.systemDefault().id), token)
     }

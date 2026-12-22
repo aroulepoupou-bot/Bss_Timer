@@ -709,7 +709,7 @@ fun SettingsDialog(
                     OutlinedTextField(
                         value = accountPassword,
                         onValueChange = { accountPassword = it },
-                        label = { Text("Password (12+ characters)") },
+                        label = { Text("Password (3+ characters)") },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,

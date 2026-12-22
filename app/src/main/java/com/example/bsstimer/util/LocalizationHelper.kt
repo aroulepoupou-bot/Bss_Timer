@@ -39,6 +39,14 @@ object LocalizationHelper {
             "modules" -> when (lang) { "fr" -> "Modules"; "es" -> "Módulos"; "de" -> "Module"; "zh" -> "模块"; "pt" -> "Módulos"; else -> "Modules" }
             "configuration" -> when (lang) { "fr" -> "Configuration"; "es" -> "Configuración"; "de" -> "Konfiguration"; "zh" -> "配置"; "pt" -> "Configuração"; else -> "Configuration" }
             "pinned timers" -> when (lang) { "fr" -> "Minuteurs épinglés"; "es" -> "Temporizadores fijados"; "de" -> "Angeheftete Timer"; "zh" -> "置顶计时器"; "pt" -> "Timers fixados"; else -> "Pinned Timers" }
+            "no_pinned_timers_hint" -> when (lang) {
+                "fr" -> "Aucun minuteur épinglé. Appuyez sur ⭐ sur un minuteur pour l'épingler ici."
+                "es" -> "Sin temporizadores fijados. Toca ⭐ en cualquier temporizador para fijarlo aquí."
+                "de" -> "Noch keine angehefteten Timer. Tippe auf ⭐ bei einem Timer, um ihn anzugehen."
+                "zh" -> "暂无置顶计时器。在任何计时器上点击 ⭐ 即可固定到此处。"
+                "pt" -> "Nenhum timer fixado. Toque em ⭐ em qualquer timer para fixá-lo aqui."
+                else -> "No pinned timers yet. Tap ⭐ on any timer to pin it here."
+            }
             "wax rotations" -> when (lang) { "fr" -> "Rotations de cire"; "es" -> "Rotaciones de cera"; "de" -> "Wachs-Rotationen"; "zh" -> "蜡轮换"; "pt" -> "Rotações de cera"; else -> "Wax Rotations" }
             "endgame planters" -> when (lang) { "fr" -> "Planteurs Endgame"; "es" -> "Macetas Endgame"; "de" -> "Endgame Pflanzer"; "zh" -> "终极种植器"; "pt" -> "Plantadores Endgame"; else -> "Endgame Planters" }
             "field rotations" -> when (lang) { "fr" -> "Rotations de champs"; "es" -> "Rotaciones de campos"; "de" -> "Feld-Rotationen"; "zh" -> "场地轮换"; "pt" -> "Rotações de campo"; else -> "Field Rotations" }

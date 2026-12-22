@@ -313,25 +313,33 @@ fun BssTopBar(
     onOpenSettings: () -> Unit = {}
 ) {
     val isSettingsHighlighted = highlightedTutorialStep == 2
-    val infiniteTransition = rememberInfiniteTransition(label = "settings_glow")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.5f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "settings_pulse"
-    )
-    val scaleAnim by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isSettingsHighlighted) 1.08f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "settings_scale"
-    )
+    val pulseAlpha: Float
+    val scaleAnim: Float
+
+    if (isSettingsHighlighted) {
+        val infiniteTransition = rememberInfiniteTransition(label = "settings_glow")
+        pulseAlpha = infiniteTransition.animateFloat(
+            initialValue = 0.5f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "settings_pulse"
+        ).value
+        scaleAnim = infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.08f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "settings_scale"
+        ).value
+    } else {
+        pulseAlpha = 1f
+        scaleAnim = 1f
+    }
 
     val context = LocalContext.current
     Column(

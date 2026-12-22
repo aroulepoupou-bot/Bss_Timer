@@ -64,10 +64,23 @@ fun MainMenuScreen(
         )
     }
 
-    val pinnedTimers = remember(prefs) { allKnownTimers.filter { prefs.getBoolean("pinned_$it", false) } }
-
     var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var pinnedTimers by remember {
+        mutableStateOf(allKnownTimers.filter { prefs.getBoolean("pinned_$it", false) })
+    }
     var savedFeedback by remember { mutableStateOf(false) }
+
+    DisposableEffect(prefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key != null && key.startsWith("pinned_")) {
+                pinnedTimers = allKnownTimers.filter { prefs.getBoolean("pinned_$it", false) }
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
 
     LaunchedEffect(savedFeedback) {
         if (savedFeedback) {
@@ -76,13 +89,19 @@ fun MainMenuScreen(
         }
     }
 
-    LaunchedEffect(pinnedTimers.isNotEmpty(), lifecycleOwner) {
-        if (pinnedTimers.isNotEmpty()) {
-            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (true) {
-                    currentTimeMillis = System.currentTimeMillis()
-                    delay(1000L.milliseconds)
-                }
+    val scrollState = rememberScrollState()
+
+    LaunchedEffect(pinnedTimers.size) {
+        if (pinnedTimers.isEmpty() && scrollState.value > 0) {
+            scrollState.scrollTo(0)
+        }
+    }
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                currentTimeMillis = System.currentTimeMillis()
+                delay(1000L.milliseconds)
             }
         }
     }
@@ -90,17 +109,17 @@ fun MainMenuScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Pinned Timers
+        // Pinned Timers Section
         val isPinnedHighlighted = highlightedTutorialStep == 3
         val displayPinnedTimers = if (pinnedTimers.isNotEmpty()) pinnedTimers else if (isPinnedHighlighted) listOf("🍓 Strawberry", "🥥 Coconut") else emptyList()
 
-        if (displayPinnedTimers.isNotEmpty()) {
+        val pulseAlpha = if (isPinnedHighlighted) {
             val infiniteTransition = rememberInfiniteTransition(label = "pinned_glow")
-            val pulseAlpha by infiniteTransition.animateFloat(
+            infiniteTransition.animateFloat(
                 initialValue = 0.5f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
@@ -108,90 +127,108 @@ fun MainMenuScreen(
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "pinned_pulse"
+            ).value
+        } else {
+            1f
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionLabel(
+                text = t("pinned timers"),
+                trailing = {
+                    Text(
+                        text = t("tracked_count", pinnedTimers.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextMuted
+                    )
+                }
             )
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionLabel(
-                    text = t("pinned timers"),
-                    trailing = {
-                        Text(
-                            text = t("tracked_count", displayPinnedTimers.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextMuted
+            Box {
+                PanelCard(
+                    contentPadding = PaddingValues(if (displayPinnedTimers.isEmpty()) 14.dp else 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            width = if (isPinnedHighlighted) 3.5.dp else 0.dp,
+                            color = if (isPinnedHighlighted) MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha) else Color.Transparent,
+                            shape = RoundedCornerShape(12.dp)
                         )
-                    }
-                )
-                Box {
-                    PanelCard(
-                        contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(
-                                width = if (isPinnedHighlighted) 3.5.dp else 0.dp,
-                                color = if (isPinnedHighlighted) MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha) else Color.Transparent,
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                    ) {
+                ) {
+                    if (displayPinnedTimers.isNotEmpty()) {
                         displayPinnedTimers.forEachIndexed { index, timerName ->
-                        val finTimer = prefs.getLong("fin_$timerName", 0L)
-                        val isRunning = finTimer > currentTimeMillis
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onNavigate(timerName) }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isRunning) MaterialTheme.colorScheme.primary else StatusReady)
-                                )
-                                Text(
-                                    text = cleanTimerLabel(timerName),
-                                    color = TextPrimary,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.width(10.dp))
+                            val finTimer = prefs.getLong("fin_$timerName", 0L)
+                            val isRunning = finTimer > currentTimeMillis
 
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onNavigate(timerName) }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (isRunning) {
-                                    val rem = (finTimer - currentTimeMillis) / 1000L
-                                    Text(
-                                        text = formatCountdown(rem),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle).copy(
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isRunning) MaterialTheme.colorScheme.primary else StatusReady)
                                     )
-                                } else {
-                                    StatusBadge(
-                                        text = t("ready"),
-                                        textColor = StatusReady,
-                                        containerColor = StatusReadyContainer
+                                    Text(
+                                        text = cleanTimerLabel(timerName),
+                                        color = TextPrimary,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                ChevronRightIcon(tint = TextMuted, modifier = Modifier.size(14.dp))
+
+                                Spacer(modifier = Modifier.width(10.dp))
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (isRunning) {
+                                        val rem = (finTimer - currentTimeMillis) / 1000L
+                                        Text(
+                                            text = formatCountdown(rem),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            style = MaterialTheme.typography.bodySmall.merge(TabularNumberStyle).copy(
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        )
+                                    } else {
+                                        StatusBadge(
+                                            text = t("ready"),
+                                            textColor = StatusReady,
+                                            containerColor = StatusReadyContainer
+                                        )
+                                    }
+                                    ChevronRightIcon(tint = TextMuted, modifier = Modifier.size(14.dp))
+                                }
+                            }
+
+                            if (index < displayPinnedTimers.lastIndex) {
+                                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
                             }
                         }
-
-                        if (index < displayPinnedTimers.lastIndex) {
-                            HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(text = "📌", fontSize = 15.sp)
+                            Text(
+                                text = t("no_pinned_timers_hint"),
+                                color = TextMuted,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
                         }
                     }
                 }
@@ -309,7 +346,6 @@ fun MainMenuScreen(
         }
     }
 }
-}
 
 @Composable
 private fun BentoModuleCard(
@@ -321,25 +357,33 @@ private fun BentoModuleCard(
     isHighlighted: Boolean = false,
     onClick: () -> Unit
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "bento_glow")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.5f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "bento_pulse"
-    )
-    val scaleAnim by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isHighlighted) 1.05f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "bento_scale"
-    )
+    val pulseAlpha: Float
+    val scaleAnim: Float
+
+    if (isHighlighted) {
+        val infiniteTransition = rememberInfiniteTransition(label = "bento_glow")
+        pulseAlpha = infiniteTransition.animateFloat(
+            initialValue = 0.5f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "bento_pulse"
+        ).value
+        scaleAnim = infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.05f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "bento_scale"
+        ).value
+    } else {
+        pulseAlpha = 1f
+        scaleAnim = 1f
+    }
 
     Box(modifier = modifier) {
         Surface(

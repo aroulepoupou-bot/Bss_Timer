@@ -190,7 +190,7 @@ fun MainMenuScreen(
                             }
                         }
 
-                        if (index < pinnedTimers.lastIndex) {
+                        if (index < displayPinnedTimers.lastIndex) {
                             HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
                         }
                     }
@@ -213,8 +213,6 @@ fun MainMenuScreen(
                         )
                     }
                 }
-            }
-        }
             }
         }
 
@@ -310,6 +308,8 @@ fun MainMenuScreen(
             }
         }
     }
+}
+}
 
 @Composable
 private fun BentoModuleCard(

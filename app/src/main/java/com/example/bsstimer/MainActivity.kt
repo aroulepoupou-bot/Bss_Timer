@@ -514,7 +514,6 @@ fun SettingsDialog(
     val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
     var savedFeedback by remember { mutableStateOf(false) }
     val accountScope = rememberCoroutineScope()
-    var accountServer by remember { mutableStateOf(AccountClient.savedServer(context)) }
     var accountUsername by remember { mutableStateOf(AccountClient.signedInUsername(context).orEmpty()) }
     var accountPassword by remember { mutableStateOf("") }
     var accountMessage by remember { mutableStateOf("") }
@@ -701,13 +700,6 @@ fun SettingsDialog(
                     Text("BSS Account Sync", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                     Text("Connect to your Raspberry Pi server to sync timers and alert settings with the website.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     OutlinedTextField(
-                        value = accountServer,
-                        onValueChange = { accountServer = it },
-                        label = { Text("Server HTTPS address") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
                         value = accountUsername,
                         onValueChange = { accountUsername = it },
                         label = { Text("Username") },
@@ -731,7 +723,7 @@ fun SettingsDialog(
                                     accountBusy = true
                                     accountMessage = "Connecting and syncing…"
                                     try {
-                                        val account = AccountClient.signIn(context, accountServer, accountUsername, accountPassword, create = false)
+                                        val account = AccountClient.signIn(context, accountUsername, accountPassword, create = false)
                                         accountUsername = account.username
                                         accountPassword = ""
                                         accountMessage = "Signed in as ${account.username}. Timer settings synced."
@@ -749,7 +741,7 @@ fun SettingsDialog(
                                     accountBusy = true
                                     accountMessage = "Creating account and syncing…"
                                     try {
-                                        val account = AccountClient.signIn(context, accountServer, accountUsername, accountPassword, create = true)
+                                        val account = AccountClient.signIn(context, accountUsername, accountPassword, create = true)
                                         accountUsername = account.username
                                         accountPassword = ""
                                         accountMessage = "Account created. Timer settings synced."

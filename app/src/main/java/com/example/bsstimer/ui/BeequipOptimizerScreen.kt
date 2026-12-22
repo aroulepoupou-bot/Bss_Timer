@@ -70,6 +70,7 @@ fun BeequipOptimizerScreen(
     var strategyChoice by remember(currentBeequip.id) { mutableStateOf<String?>(null) }
     var thumbtackPreference by remember(currentBeequip.id) { mutableStateOf<String?>(null) }
     var showBeequipDialog by remember { mutableStateOf(false) }
+    var showBeequipValueDialog by remember { mutableStateOf(false) }
 
     val unwaxableBeequips = remember {
         setOf("bottle_cap", "camo_bandana", "electric_candle", "pink_eraser", "thimble", "warm_scarf")
@@ -303,6 +304,13 @@ fun BeequipOptimizerScreen(
         }
     }
 
+    if (showBeequipValueDialog) {
+        BeequipValueDialog(
+            beequipName = currentBeequip.name,
+            onDismiss = { showBeequipValueDialog = false }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -349,6 +357,13 @@ fun BeequipOptimizerScreen(
                                 modifier = Modifier.height(38.dp)
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        SecondaryActionButton(
+                            text = "View Trade Value",
+                            onClick = { showBeequipValueDialog = true },
+                            modifier = Modifier.fillMaxWidth().height(38.dp)
+                        )
 
                         Spacer(modifier = Modifier.height(14.dp))
                         HorizontalDivider(thickness = 1.dp, color = BorderSubtle)

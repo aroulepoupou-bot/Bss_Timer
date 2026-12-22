@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +54,8 @@ import com.example.bsstimer.util.TelemetryHelper
 import com.example.bsstimer.util.t
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -139,6 +142,30 @@ fun MainApp(
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
+    val accountSyncScope = rememberCoroutineScope()
+    val accountSyncJob = remember { mutableStateOf<Job?>(null) }
+
+    LaunchedEffect(Unit) {
+        AccountClient.syncIfSignedIn(context)
+    }
+
+    DisposableEffect(prefs, accountSyncScope) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key != null && !key.startsWith("account_")) {
+                accountSyncJob.value?.cancel()
+                accountSyncJob.value = accountSyncScope.launch {
+                    delay(700)
+                    try {
+                        AccountClient.pushLocalState(context)
+                    } catch (_: Exception) {
+                        // Account sync is optional; local timers must keep working offline.
+                    }
+                }
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
 
     var menu by remember { mutableStateOf("menu") }
     var selectedGearItem by remember { mutableStateOf<String?>(null) }
@@ -486,6 +513,12 @@ fun SettingsDialog(
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("bss_timers", Context.MODE_PRIVATE) }
     var savedFeedback by remember { mutableStateOf(false) }
+    val accountScope = rememberCoroutineScope()
+    var accountServer by remember { mutableStateOf(AccountClient.savedServer(context)) }
+    var accountUsername by remember { mutableStateOf(AccountClient.signedInUsername(context).orEmpty()) }
+    var accountPassword by remember { mutableStateOf("") }
+    var accountMessage by remember { mutableStateOf("") }
+    var accountBusy by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -661,6 +694,88 @@ fun SettingsDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("BSS Account Sync", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    Text("Connect to your Raspberry Pi server to sync timers and alert settings with the website.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    OutlinedTextField(
+                        value = accountServer,
+                        onValueChange = { accountServer = it },
+                        label = { Text("Server HTTPS address") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = accountUsername,
+                        onValueChange = { accountUsername = it },
+                        label = { Text("Username") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = accountPassword,
+                        onValueChange = { accountPassword = it },
+                        label = { Text("Password (12+ characters)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PrimaryActionButton(
+                            text = if (accountBusy) "Connecting…" else "Sign in",
+                            onClick = {
+                                if (!accountBusy) accountScope.launch {
+                                    accountBusy = true
+                                    accountMessage = "Connecting and syncing…"
+                                    try {
+                                        val account = AccountClient.signIn(context, accountServer, accountUsername, accountPassword, create = false)
+                                        accountUsername = account.username
+                                        accountPassword = ""
+                                        accountMessage = "Signed in as ${account.username}. Timer settings synced."
+                                    } catch (error: Exception) {
+                                        accountMessage = error.message ?: "Could not connect to the account server."
+                                    } finally { accountBusy = false }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SecondaryActionButton(
+                            text = if (accountBusy) "Please wait" else "Create account",
+                            onClick = {
+                                if (!accountBusy) accountScope.launch {
+                                    accountBusy = true
+                                    accountMessage = "Creating account and syncing…"
+                                    try {
+                                        val account = AccountClient.signIn(context, accountServer, accountUsername, accountPassword, create = true)
+                                        accountUsername = account.username
+                                        accountPassword = ""
+                                        accountMessage = "Account created. Timer settings synced."
+                                    } catch (error: Exception) {
+                                        accountMessage = error.message ?: "Could not create the account."
+                                    } finally { accountBusy = false }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (AccountClient.signedInUsername(context) != null) {
+                        SecondaryActionButton(
+                            text = "Sign out",
+                            onClick = {
+                                AccountClient.signOut(context)
+                                accountMessage = "Signed out. Local timers are still available."
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (accountMessage.isNotBlank()) {
+                        Text(accountMessage, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    }
+                    Text("Use a unique password. Account recovery is not available yet.", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                }
             }
         }
     }

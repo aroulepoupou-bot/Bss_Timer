@@ -56,6 +56,8 @@ object LocalizationHelper {
             // Module Titles & Subtitles
             "planters" -> when (lang) { "fr" -> "Planteurs"; "es" -> "Macetas"; "de" -> "Pflanzer"; "zh" -> "种植器"; "pt" -> "Plantadores"; else -> "Planters" }
             "planters_sub" -> when (lang) { "fr" -> "Rotations Tourbillon & Caustique"; "es" -> "Rotaciones Remolino y Cáusticas"; "de" -> "Wirbel & Ätzende Rota"; "zh" -> "漩涡与腐蚀轮换"; "pt" -> "Rotações Redemoinho e Cáusticas"; else -> "Swirled & Caustic" }
+            "misc" -> when (lang) { "fr" -> "Misc"; "es" -> "Misc"; "de" -> "Misc"; "zh" -> "杂项"; "pt" -> "Misc"; else -> "Misc" }
+            "planter_misc_sub" -> when (lang) { "fr" -> "Drops & bonus spéciaux"; "es" -> "Recompensas especiales"; "de" -> "Spezial-Drops & Boni"; "zh" -> "特殊掉落与奖励"; "pt" -> "Drops e bônus especiais"; else -> "Special drops & bonuses" }
             "dispensers" -> when (lang) { "fr" -> "Distributeurs"; "es" -> "Dispensadores"; "de" -> "Spender"; "zh" -> "分配器"; "pt" -> "Dispensadores"; else -> "Dispensers" }
             "dispensers_sub" -> when (lang) { "fr" -> "Recharges de champs"; "es" -> "Tiempos de recarga"; "de" -> "Feld-Cooldowns"; "zh" -> "场地冷却"; "pt" -> "Cooldowns de campo"; else -> "Field cooldowns" }
             "beesmas" -> when (lang) { "fr" -> "Beesmas"; "es" -> "Beesmas"; "de" -> "Beesmas"; "zh" -> "蜜蜂节"; "pt" -> "Beesmas"; else -> "Beesmas" }

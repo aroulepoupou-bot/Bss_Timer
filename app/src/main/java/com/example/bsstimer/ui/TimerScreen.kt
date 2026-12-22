@@ -52,6 +52,17 @@ fun getTimerDetails(menu: String): Pair<Int, String> {
         "🌸 Petal Planter" -> Pair(50400, "planter")
         "🏆 Planter Of Plenty" -> Pair(57600, "planter")
 
+        // Planter Misc Drops
+        "🎲 Tacky Planter (Mountain Top)" -> Pair(2592000, "planter_misc") // 30 days
+        "🎲 Heat-Treated Planter (Mushroom)" -> Pair(79200, "planter_misc") // 22 hours
+        "🎲 Hydroponic Planter (Blue Flower)" -> Pair(79200, "planter_misc") // 22 hours
+        "🔴 Heat-Treated (Mushroom → Strawberry → Rose → Pepper)" -> Pair(2592000, "planter_misc") // 30 days
+        "🔵 Hydroponic (Blue Flower → Bamboo → Pine Tree → Stump)" -> Pair(2592000, "planter_misc") // 30 days
+        "🧴 Candy Planter (Stump x3)" -> Pair(604800, "planter_misc") // 7 days
+        "🥤 Planter of Plenty (Bamboo)" -> Pair(2592000, "planter_misc") // 30 days
+        "🥤 Plastic Planter (any field)" -> Pair(2592000, "planter_misc") // 30 days
+        "🫐 Pesticide Planter (Stump → Mountain Top → Coconut)" -> Pair(604800, "planter_misc") // 7 days
+
         // Dispenser
         "🍓 Strawberry", "🫐 Blueberry", "🥥 Coconut" -> Pair(14400, "dispenser")
         "🍬 Treat", "🍯 Honey" -> Pair(3600, "dispenser")

@@ -108,6 +108,7 @@ private fun resolveScreenTitle(menu: String, selectedGearItem: String?): String 
         "planter" -> "Planters"
         "swirled" -> "Swirled Planters"
         "caustic" -> "Caustic Planters"
+        "planter_misc" -> "Planters Misc"
         "dispenser" -> "Dispensers"
         "beesmas" -> "Beesmas"
         "boss" -> "Bosses & Monsters"
@@ -122,7 +123,7 @@ private fun resolveScreenTitle(menu: String, selectedGearItem: String?): String 
 
 private fun resolveBackTarget(menu: String): String {
     return when (menu) {
-        "swirled", "caustic" -> "planter"
+        "swirled", "caustic", "planter_misc" -> "planter"
         "planter", "dispenser", "beesmas", "boss",
         "Puff/Mondo", "gear_goals", "bond_calculator", "beequip_optimizer", "bss_ai_assistant" -> "menu"
         else -> getTimerDetails(menu).second
@@ -252,6 +253,7 @@ fun MainApp(
                     "planter" -> PlanterMenuScreen(onNavigate = { menu = it })
                     "swirled" -> SwirledMenuScreen(onNavigate = { menu = it })
                     "caustic" -> CausticMenuScreen(onNavigate = { menu = it })
+                    "planter_misc" -> PlanterMiscMenuScreen(onNavigate = { menu = it })
                     "dispenser" -> DispenserMenuScreen(onNavigate = { menu = it })
                     "beesmas" -> BeesmasMenuScreen(onNavigate = { menu = it })
                     "boss" -> BossMenuScreen(onNavigate = { menu = it })

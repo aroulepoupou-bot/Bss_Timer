@@ -58,8 +58,12 @@ fun MainMenuScreen(
             "🌹 Plastic in rose", "⛰️ Candy in mountain", "🍀 Blue clay in clover", "☘️ Red clay in clover",
             "🎋 Tacky in bamboo", "🥥 Heat treated in coconut", "🥥 Hydroponic in coconut", "🌼 Petal in dandelion",
             "🔥 Heat-Treated Planter", "💧 Hydroponic Planter", "🌸 Petal Planter", "🏆 Planter Of Plenty",
+            "🎲 Tacky Planter (Mountain Top)", "🎲 Heat-Treated Planter (Mushroom)", "🎲 Hydroponic Planter (Blue Flower)",
+            "🔴 Heat-Treated (Mushroom → Strawberry → Rose → Pepper)", "🔵 Hydroponic (Blue Flower → Bamboo → Pine Tree → Stump)",
+            "🧴 Candy Planter (Stump x3)", "🥤 Planter of Plenty (Bamboo)", "🥤 Plastic Planter (any field)",
+            "🫐 Pesticide Planter (Stump → Mountain Top → Coconut)",
             "🍓 Strawberry", "🫐 Blueberry", "🍬 Treat", "🍯 Honey", "🥥 Coconut", "🧴 Glue", "🤖 Robo pass", "🐜 Ant pass", "👑 Royal jelly",
-            "🍯 Beesmas feast", "🍩 Honey wreath", "🕯️ Honeyday candle", "🧢 Onett lid art", "🍰 Robo party cake", "🫖 Samovar", "🍪 Gingerbread house", "🟢 Gummy beacon", "❄️ Snow machine", "🐻 Snowbear summoner", "🧦 Stockings",
+            "🍯 Beesmas feast", "🍩 Honey wreath", "🕯️ Honeyday candle", "🧢 O                         nett lid art", "🍰 Robo party cake", "🫖 Samovar", "🍪 Gingerbread house", "🟢 Gummy beacon", "❄️ Snow machine", "🐻 Snowbear summoner", "🧦 Stockings",
             "🦀 Coconut crab", "🐻 Tunnel bear", "🪲 King beetle", "🐥 Commando chick", "🪵 Stick", "🐌 Snail"
         )
     }
@@ -549,6 +553,16 @@ fun PlanterMenuScreen(onNavigate: (String) -> Unit) {
             )
         }
 
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BentoModuleCard(
+                title = t("misc"),
+                subtitle = t("planter_misc_sub"),
+                glyph = ModuleGlyph.PLANTERS,
+                modifier = Modifier.weight(1f),
+                onClick = { onNavigate("planter_misc") }
+            )
+        }
+
         SectionLabel(text = t("endgame planters"))
 
         PanelCard(contentPadding = PaddingValues(0.dp)) {
@@ -595,6 +609,28 @@ fun CausticMenuScreen(onNavigate: (String) -> Unit) {
     }
     TimerCategoryListScreen(
         sectionTitle = t("field rotations"),
+        items = items,
+        onNavigate = onNavigate
+    )
+}
+
+@Composable
+fun PlanterMiscMenuScreen(onNavigate: (String) -> Unit) {
+    val items = remember {
+        listOf(
+            "🎲 Tacky Planter (Mountain Top)",
+            "🎲 Heat-Treated Planter (Mushroom)",
+            "🎲 Hydroponic Planter (Blue Flower)",
+            "🔴 Heat-Treated (Mushroom → Strawberry → Rose → Pepper)",
+            "🔵 Hydroponic (Blue Flower → Bamboo → Pine Tree → Stump)",
+            "🧴 Candy Planter (Stump x3)",
+            "🥤 Planter of Plenty (Bamboo)",
+            "🥤 Plastic Planter (any field)",
+            "🫐 Pesticide Planter (Stump → Mountain Top → Coconut)"
+        )
+    }
+    TimerCategoryListScreen(
+        sectionTitle = t("misc"),
         items = items,
         onNavigate = onNavigate
     )

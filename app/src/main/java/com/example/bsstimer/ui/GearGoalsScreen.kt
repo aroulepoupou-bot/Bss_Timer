@@ -1,6 +1,7 @@
 package com.example.bsstimer.ui
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
 import com.example.bsstimer.model.*
 import com.example.bsstimer.ui.components.*
@@ -184,6 +186,11 @@ fun GearGoalsScreen(
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("bss_craft_stocks", Context.MODE_PRIVATE) }
     var searchQuery by remember { mutableStateOf("") }
+    var showInventoryDialog by remember { mutableStateOf(false) }
+
+    if (showInventoryDialog) {
+        InventoryDialog(prefs = prefs, onDismiss = { showInventoryDialog = false })
+    }
 
     val selectedItem = remember(selectedItemName) {
         bssCraftItems.find { it.name == selectedItemName }
@@ -208,14 +215,25 @@ fun GearGoalsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "gear_search") {
-                AppTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    label = "Search gear or material",
-                    placeholder = "Tide Popper, Gummy Boots, Turpentine...",
-                    leadingIcon = { SearchIcon(tint = TextMuted, modifier = Modifier.size(16.dp)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AppTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        label = "Search gear or material",
+                        placeholder = "Tide Popper, Gummy Boots...",
+                        leadingIcon = { SearchIcon(tint = TextMuted, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SecondaryActionButton(
+                        text = "📦 Inventory",
+                        onClick = { showInventoryDialog = true },
+                        modifier = Modifier.height(52.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
@@ -370,11 +388,116 @@ fun GearGoalsScreen(
                 }
             }
 
+            PrimaryActionButton(
+                text = if (allSatisfied) "✨ Craft ${selectedItem.name} (Deduct Ingredients)" else "⚠️ Craft & Deduct Ingredients",
+                onClick = {
+                    selectedItem.ingredients.forEach { (ingredient, required) ->
+                        val currentHaveStr = prefs.getString("stock_$ingredient", "0") ?: "0"
+                        val currentHave = parseHoneyOrLong(currentHaveStr)
+                        val newHave = (currentHave - required).coerceAtLeast(0L)
+                        val newHaveStr = if (ingredient == "Honey") formatHoney(newHave) else newHave.toString()
+                        prefs.edit { putString("stock_$ingredient", newHaveStr) }
+                    }
+                    stockRevision++
+                    Toast.makeText(
+                        context,
+                        "Successfully crafted ${selectedItem.name}! Ingredients deducted.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             SecondaryActionButton(
                 text = "Browse All Gear",
                 onClick = { onSelectItem(null) },
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+@Composable
+fun InventoryDialog(
+    prefs: android.content.SharedPreferences,
+    onDismiss: () -> Unit
+) {
+    val commonItems = remember {
+        listOf(
+            "Honey", "Glue", "Turpentine", "Caustic Wax", "Swirled Wax",
+            "Super Smoothie", "Red Extract", "Blue Extract", "Royal Jelly",
+            "Neonberry", "Loaded Dice", "Stinger", "Oil", "Enzymes",
+            "Glitter", "Moon Charm", "Tropical Drink", "Hard Wax", "Soft Wax"
+        )
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = SurfaceBase,
+            border = BorderStroke(1.dp, BorderSubtle),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 600.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "📦 Crafting Inventory",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
+                    TextButton(onClick = onDismiss) {
+                        Text("Done", fontSize = 13.sp)
+                    }
+                }
+
+                Text(
+                    text = "Enter your item stock. Crafting gear will automatically deduct required ingredients from here.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+
+                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+
+                commonItems.forEach { itemName ->
+                    var stock by remember {
+                        mutableStateOf(prefs.getString("stock_$itemName", "0") ?: "0")
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = itemName,
+                            color = TextPrimary,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        AppTextField(
+                            value = stock,
+                            onValueChange = { newVal ->
+                                stock = newVal
+                                prefs.edit { putString("stock_$itemName", newVal) }
+                            },
+                            label = "Have",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                            modifier = Modifier.width(130.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -43,6 +43,8 @@ import com.example.bsstimer.ui.components.SecondaryActionButton
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.example.bsstimer.data.BeequipRepository
+import com.example.bsstimer.data.AppUpdateInfo
+import com.example.bsstimer.data.AppUpdateRepository
 import com.example.bsstimer.ui.*
 import com.example.bsstimer.ui.components.BackArrowIcon
 import com.example.bsstimer.ui.components.HexagonBrandIcon
@@ -179,6 +181,20 @@ fun MainApp(
     var tutorialStep by remember { mutableIntStateOf(1) }
 
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var pendingAppUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var checkingForUpdate by remember { mutableStateOf(false) }
+    var updateCheckMessage by remember { mutableStateOf("") }
+
+    LaunchedEffect(showTutorial) {
+        try {
+            val update = AppUpdateRepository.findUpdate(context)
+            pendingAppUpdate = update
+            if (update != null && !showTutorial) showUpdateDialog = true
+        } catch (_: Exception) {
+            // Version checks are optional and should never block offline app use.
+        }
+    }
 
     LaunchedEffect(menu) {
         TelemetryHelper.sendEvent(context, "App Navigation", "Navigated to $menu")
@@ -230,8 +246,35 @@ fun MainApp(
                 showSettingsDialog = false
                 showTutorial = true
             },
+            checkingForUpdate = checkingForUpdate,
+            updateCheckMessage = updateCheckMessage,
+            onCheckForUpdates = {
+                if (!checkingForUpdate) accountSyncScope.launch {
+                    checkingForUpdate = true
+                    updateCheckMessage = "Checking GitHub Releases…"
+                    try {
+                        val update = AppUpdateRepository.findUpdate(context, forceRefresh = true)
+                        pendingAppUpdate = update
+                        if (update == null) {
+                            updateCheckMessage = "You’re up to date (${BuildConfig.VERSION_NAME})."
+                        } else {
+                            updateCheckMessage = "${update.tag} is available."
+                            showSettingsDialog = false
+                            showUpdateDialog = true
+                        }
+                    } catch (error: Exception) {
+                        updateCheckMessage = error.message ?: "Could not check GitHub Releases."
+                    } finally {
+                        checkingForUpdate = false
+                    }
+                }
+            },
             onDismiss = { showSettingsDialog = false }
         )
+    }
+
+    if (showUpdateDialog && pendingAppUpdate != null) {
+        AppUpdateDialog(update = pendingAppUpdate!!, onDismiss = { showUpdateDialog = false })
     }
 
     Scaffold(
@@ -508,6 +551,9 @@ fun SettingsDialog(
     appLanguage: String,
     onLanguageChange: (String) -> Unit,
     onReplayTutorial: () -> Unit = {},
+    checkingForUpdate: Boolean,
+    updateCheckMessage: String,
+    onCheckForUpdates: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -549,6 +595,20 @@ fun SettingsDialog(
                         onClick = onDismiss,
                         modifier = Modifier.height(32.dp)
                     )
+                }
+
+                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("App updates", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    SecondaryActionButton(
+                        text = if (checkingForUpdate) "Checking…" else "Check for updates",
+                        onClick = onCheckForUpdates,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (updateCheckMessage.isNotBlank()) {
+                        Text(updateCheckMessage, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    }
                 }
 
                 HorizontalDivider(thickness = 1.dp, color = BorderSubtle)

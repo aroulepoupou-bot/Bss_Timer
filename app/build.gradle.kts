@@ -22,8 +22,9 @@ android {
         applicationId = "com.bssassistant.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // Increment versionCode for every published APK; keep versionName in sync with its GitHub release tag.
+        versionCode = 2
+        versionName = "3.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

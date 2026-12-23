@@ -101,6 +101,8 @@ class BssToolContextProvider internal constructor(
         listOf("strawberry dispenser") to "🍓 Strawberry",
         listOf("blueberry dispenser") to "🫐 Blueberry",
         listOf("coconut dispenser") to "🥥 Coconut",
+        listOf("meteor shower", "meteor", "meteore", "pluie de meteores") to "☄️ Meteor",
+        listOf("honey storm", "honeystorm", "tempete de miel") to "🌩️ Honey storm",
         listOf("heat treated planter") to "🔥 Heat-Treated Planter",
         listOf("hydroponic planter") to "💧 Hydroponic Planter",
         listOf("petal planter", "planteur petale") to "🌸 Petal Planter",

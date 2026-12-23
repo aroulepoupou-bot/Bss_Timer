@@ -62,7 +62,7 @@ fun MainMenuScreen(
             "🔴 Heat-Treated (Mushroom → Strawberry → Rose → Pepper)", "🔵 Hydroponic (Blue Flower → Bamboo → Pine Tree → Stump)",
             "🧴 Candy Planter (Stump x3)", "🥤 Planter of Plenty (Bamboo)", "🥤 Plastic Planter (any field)",
             "🫐 Pesticide Planter (Stump → Mountain Top → Coconut)",
-            "🍓 Strawberry", "🫐 Blueberry", "🍬 Treat", "🍯 Honey", "🥥 Coconut", "🧴 Glue", "🤖 Robo pass", "🐜 Ant pass", "👑 Royal jelly",
+            "🍓 Strawberry", "🫐 Blueberry", "🍬 Treat", "🍯 Honey", "🥥 Coconut", "🧴 Glue", "🤖 Robo pass", "🐜 Ant pass", "👑 Royal jelly", "☄️ Meteor", "🌩️ Honey storm",
             "🍯 Beesmas feast", "🍩 Honey wreath", "🕯️ Honeyday candle", "🧢 O                         nett lid art", "🍰 Robo party cake", "🫖 Samovar", "🍪 Gingerbread house", "🟢 Gummy beacon", "❄️ Snow machine", "🐻 Snowbear summoner", "🧦 Stockings",
             "🦀 Coconut crab", "🐻 Tunnel bear", "🪲 King beetle", "🐥 Commando chick", "🪵 Stick", "🐌 Snail"
         )
@@ -641,7 +641,8 @@ fun DispenserMenuScreen(onNavigate: (String) -> Unit) {
     val items = remember {
         listOf(
             "🍓 Strawberry", "🫐 Blueberry", "🍬 Treat", "🍯 Honey",
-            "🥥 Coconut", "🧴 Glue", "🤖 Robo pass", "🐜 Ant pass", "👑 Royal jelly"
+            "🥥 Coconut", "🧴 Glue", "🤖 Robo pass", "🐜 Ant pass", "👑 Royal jelly",
+            "☄️ Meteor", "🌩️ Honey storm"
         )
     }
     TimerCategoryListScreen(

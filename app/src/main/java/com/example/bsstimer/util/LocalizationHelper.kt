@@ -83,6 +83,8 @@ object LocalizationHelper {
             "robo pass" -> when (lang) { "fr" -> "Passe Robo"; "es" -> "Pase Robo"; "de" -> "Robo-Pass"; "zh" -> "机器人通行证"; "pt" -> "Passe Robo"; else -> "Robo pass" }
             "ant pass" -> when (lang) { "fr" -> "Passe Fourmi"; "es" -> "Pase Hormiga"; "de" -> "Ameisen-Pass"; "zh" -> "蚂蚁通行证"; "pt" -> "Passe Formiga"; else -> "Ant pass" }
             "royal jelly" -> when (lang) { "fr" -> "Gelée Royale"; "es" -> "Jalea Real"; "de" -> "Gelee Royale"; "zh" -> "皇家果冻"; "pt" -> "Geléia Real"; else -> "Royal jelly" }
+            "meteor" -> when (lang) { "fr" -> "Météore"; "es" -> "Meteoro"; "de" -> "Meteor"; "zh" -> "流星"; "pt" -> "Meteoro"; else -> "Meteor" }
+            "honey storm" -> when (lang) { "fr" -> "Tempête de miel"; "es" -> "Tormenta de miel"; "de" -> "Honigsturm"; "zh" -> "蜂蜜风暴"; "pt" -> "Tempestade de mel"; else -> "Honey storm" }
             "coconut crab" -> when (lang) { "fr" -> "Crabe Coco"; "es" -> "Cangrejo Coco"; "de" -> "Kokos-Krabbe"; "zh" -> "椰子蟹"; "pt" -> "Caranguejo Coco"; else -> "Coconut crab" }
             "tunnel bear" -> when (lang) { "fr" -> "Ours Tunnel"; "es" -> "Oso Túnel"; "de" -> "Tunnelbär"; "zh" -> "隧道熊"; "pt" -> "Urso do Túnel"; else -> "Tunnel bear" }
             "king beetle" -> when (lang) { "fr" -> "Roi des Coléoptères"; "es" -> "Escarabajo Rey"; "de" -> "Käferkönig"; "zh" -> "甲虫王"; "pt" -> "Besouro Rei"; else -> "King beetle" }

@@ -64,9 +64,9 @@ fun getTimerDetails(menu: String): Pair<Int, String> {
         "🫐 Pesticide Planter (Stump → Mountain Top → Coconut)" -> Pair(604800, "planter_misc") // 7 days
 
         // Dispenser
-        "🍓 Strawberry", "🫐 Blueberry", "🥥 Coconut" -> Pair(14400, "dispenser")
+        "🍓 Strawberry", "🫐 Blueberry", "🥥 Coconut", "🌩️ Honey storm" -> Pair(14400, "dispenser")
         "🍬 Treat", "🍯 Honey" -> Pair(3600, "dispenser")
-        "🧴 Glue", "🤖 Robo pass", "👑 Royal jelly" -> Pair(79200, "dispenser")
+        "🧴 Glue", "🤖 Robo pass", "👑 Royal jelly", "☄️ Meteor" -> Pair(79200, "dispenser")
         "🐜 Ant pass" -> Pair(7200, "dispenser")
 
         // Beesmas

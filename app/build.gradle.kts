@@ -23,8 +23,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // Increment versionCode for every published APK; keep versionName in sync with its GitHub release tag.
-        versionCode = 3
-        versionName = "3.6.2"
+        versionCode = 4
+        versionName = "3.6.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

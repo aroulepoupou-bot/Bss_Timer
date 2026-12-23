@@ -10,6 +10,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 data class AppUpdateInfo(
     val tag: String,
@@ -49,6 +52,7 @@ object AppUpdateRepository {
         val assets = release.optJSONArray("assets") ?: return@withContext null
         var apkName: String? = null
         var apkUrl: String? = null
+        var apkUpdatedAtMs = 0L
         for (index in 0 until assets.length()) {
             val asset = assets.optJSONObject(index) ?: continue
             val name = asset.optString("name")
@@ -56,10 +60,18 @@ object AppUpdateRepository {
             if (name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://github.com/")) {
                 apkName = name
                 apkUrl = url
+                apkUpdatedAtMs = parseIsoUtcMillis(asset.optString("updated_at"))
                 break
             }
         }
         if (apkName == null || apkUrl == null) return@withContext null
+
+        // Fallback when a release tag is bumped on GitHub without updating versionName in Gradle:
+        // if the app was installed/updated at or after this release asset was published, treat it as up to date.
+        val releaseTimeMs = maxOf(parseIsoUtcMillis(release.optString("published_at")), apkUpdatedAtMs)
+        val installedAtMs = getAppLastUpdateTime(context)
+        if (releaseTimeMs > 0L && installedAtMs >= releaseTimeMs) return@withContext null
+
         AppUpdateInfo(
             tag = tag,
             title = release.optString("name").ifBlank { "BSS Assistant $tag" },
@@ -96,6 +108,28 @@ object AppUpdateRepository {
             if (a != b) return a.compareTo(b)
         }
         return 0
+    }
+
+    private fun getAppLastUpdateTime(context: Context): Long {
+        return try {
+            @Suppress("DEPRECATION")
+            context.applicationContext.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
+    private fun parseIsoUtcMillis(raw: String): Long {
+        if (raw.isBlank()) return 0L
+        val cleaned = raw.trim().replace(Regex("\\.\\d+(?=Z$)"), "")
+        return try {
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+                isLenient = false
+            }.parse(cleaned)?.time ?: 0L
+        } catch (_: Exception) {
+            0L
+        }
     }
 
     private fun download(url: String): String {

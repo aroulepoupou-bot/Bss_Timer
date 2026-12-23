@@ -49,26 +49,11 @@ object AppUpdateRepository {
         if (release.optBoolean("draft") || release.optBoolean("prerelease")) return@withContext null
         val tag = release.optString("tag_name")
         if (compareVersions(tag, BuildConfig.VERSION_NAME) <= 0) return@withContext null
-        val assets = release.optJSONArray("assets") ?: return@withContext null
-        var apkName: String? = null
-        var apkUrl: String? = null
-        var apkUpdatedAtMs = 0L
-        for (index in 0 until assets.length()) {
-            val asset = assets.optJSONObject(index) ?: continue
-            val name = asset.optString("name")
-            val url = asset.optString("browser_download_url")
-            if (name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://github.com/")) {
-                apkName = name
-                apkUrl = url
-                apkUpdatedAtMs = parseIsoUtcMillis(asset.optString("updated_at"))
-                break
-            }
-        }
-        if (apkName == null || apkUrl == null) return@withContext null
+        val asset = findApkAsset(release) ?: return@withContext null
 
         // Fallback when a release tag is bumped on GitHub without updating versionName in Gradle:
         // if the app was installed/updated at or after this release asset was published, treat it as up to date.
-        val releaseTimeMs = maxOf(parseIsoUtcMillis(release.optString("published_at")), apkUpdatedAtMs)
+        val releaseTimeMs = maxOf(parseIsoUtcMillis(release.optString("published_at")), asset.updatedAtMs)
         val installedAtMs = getAppLastUpdateTime(context)
         if (releaseTimeMs > 0L && installedAtMs >= releaseTimeMs) return@withContext null
 
@@ -76,9 +61,47 @@ object AppUpdateRepository {
             tag = tag,
             title = release.optString("name").ifBlank { "BSS Assistant $tag" },
             notes = release.optString("body").trim(),
-            downloadUrl = apkUrl,
-            fileName = apkName
+            downloadUrl = asset.downloadUrl,
+            fileName = asset.fileName
         )
+    }
+
+    /**
+     * Returns the display version label: uses the latest GitHub release tag when the app was
+     * installed at or after that release was published (even if Gradle versionName wasn't bumped).
+     */
+    fun getInstalledVersionLabel(context: Context): String {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val cachedJson = prefs.getString(RELEASE_KEY, null) ?: return BuildConfig.VERSION_NAME
+        return try {
+            val release = JSONObject(cachedJson)
+            if (release.optBoolean("draft") || release.optBoolean("prerelease")) return BuildConfig.VERSION_NAME
+            val tag = release.optString("tag_name").trim()
+            if (tag.isBlank() || compareVersions(tag, BuildConfig.VERSION_NAME) <= 0) return BuildConfig.VERSION_NAME
+            val asset = findApkAsset(release)
+            val releaseTimeMs = maxOf(
+                parseIsoUtcMillis(release.optString("published_at")),
+                asset?.updatedAtMs ?: 0L
+            )
+            if (releaseTimeMs > 0L && getAppLastUpdateTime(context) >= releaseTimeMs) tag else BuildConfig.VERSION_NAME
+        } catch (_: Exception) {
+            BuildConfig.VERSION_NAME
+        }
+    }
+
+    private data class ApkAsset(val fileName: String, val downloadUrl: String, val updatedAtMs: Long)
+
+    private fun findApkAsset(release: JSONObject): ApkAsset? {
+        val assets = release.optJSONArray("assets") ?: return null
+        for (index in 0 until assets.length()) {
+            val asset = assets.optJSONObject(index) ?: continue
+            val name = asset.optString("name")
+            val url = asset.optString("browser_download_url")
+            if (name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://github.com/")) {
+                return ApkAsset(name, url, parseIsoUtcMillis(asset.optString("updated_at")))
+            }
+        }
+        return null
     }
 
     fun downloadUpdate(context: Context, update: AppUpdateInfo) {

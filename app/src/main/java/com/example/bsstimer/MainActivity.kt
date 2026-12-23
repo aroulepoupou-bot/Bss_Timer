@@ -256,7 +256,7 @@ fun MainApp(
                         val update = AppUpdateRepository.findUpdate(context, forceRefresh = true)
                         pendingAppUpdate = update
                         if (update == null) {
-                            updateCheckMessage = "You’re up to date (${BuildConfig.VERSION_NAME})."
+                            updateCheckMessage = "You’re up to date (${AppUpdateRepository.getInstalledVersionLabel(context)})."
                         } else {
                             updateCheckMessage = "${update.tag} is available."
                             showSettingsDialog = false

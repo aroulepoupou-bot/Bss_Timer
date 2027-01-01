@@ -182,6 +182,7 @@ fun MainApp(
     var tutorialStep by remember { mutableIntStateOf(1) }
 
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var accountSelectionRevision by remember { mutableIntStateOf(0) }
     var activeProfile by remember { mutableStateOf(AccountProfiles.active(context)) }
     var profileNames by remember { mutableStateOf(AccountProfiles.names(context)) }
     var pendingAppUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
@@ -265,6 +266,7 @@ fun MainApp(
             },
             checkingForUpdate = checkingForUpdate,
             updateCheckMessage = updateCheckMessage,
+            onAccountSwitch = { accountSelectionRevision++ },
             onCheckForUpdates = {
                 if (!checkingForUpdate) accountSyncScope.launch {
                     checkingForUpdate = true
@@ -318,14 +320,15 @@ fun MainApp(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
         ) {
-            AnimatedContent(
-                targetState = menu,
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(120))
-                },
-                label = "screen_transition"
-            ) { currentMenu ->
-                when (currentMenu) {
+            key(accountSelectionRevision) {
+                AnimatedContent(
+                    targetState = menu,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(120))
+                    },
+                    label = "screen_transition"
+                ) { currentMenu ->
+                    when (currentMenu) {
                     "menu" -> MainMenuScreen(
                         reductionRespawn = reductionRespawn,
                         onRespawnChange = { reductionRespawn = it },
@@ -363,6 +366,7 @@ fun MainApp(
                     )
                     "bss_ai_assistant" -> AiAssistantScreen(onNavigate = { menu = it })
                     else -> TimerOrFallbackScreen(currentMenu, onNavigate = { menu = it })
+                    }
                 }
             }
 
@@ -580,6 +584,7 @@ fun SettingsDialog(
     onReplayTutorial: () -> Unit = {},
     checkingForUpdate: Boolean,
     updateCheckMessage: String,
+    onAccountSwitch: () -> Unit,
     onCheckForUpdates: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -591,8 +596,26 @@ fun SettingsDialog(
     var accountPassword by remember { mutableStateOf("") }
     var accountMessage by remember { mutableStateOf("") }
     var accountBusy by remember { mutableStateOf(false) }
+    var linkedAccounts by remember { mutableStateOf(AccountClient.cachedAccounts(context)) }
+    var selectedAccountId by remember { mutableStateOf(AccountClient.activeAccountId(context).orEmpty()) }
+    var linkUsername by remember { mutableStateOf("") }
+    var linkPassword by remember { mutableStateOf("") }
+    var manageCurrentPassword by remember { mutableStateOf("") }
+    var manageNewUsername by remember { mutableStateOf("") }
+    var manageNewPassword by remember { mutableStateOf("") }
+    var confirmDeleteAccount by remember { mutableStateOf(false) }
     var newProfileName by remember { mutableStateOf("") }
     var profileMessage by remember { mutableStateOf("") }
+
+    LaunchedEffect(accountUsername) {
+        if (accountUsername.isNotBlank()) {
+            runCatching { AccountClient.linkedAccounts(context) }
+                .onSuccess {
+                    linkedAccounts = it
+                    selectedAccountId = AccountClient.activeAccountId(context).orEmpty()
+                }
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -808,7 +831,7 @@ fun SettingsDialog(
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("BSS Account Sync", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                    Text("Connect to your Raspberry Pi server to sync timers and alert settings with the website.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text("Sign in once, link your alt accounts, and switch between them on the site or app.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     OutlinedTextField(
                         value = accountUsername,
                         onValueChange = { accountUsername = it },
@@ -819,7 +842,7 @@ fun SettingsDialog(
                     OutlinedTextField(
                         value = accountPassword,
                         onValueChange = { accountPassword = it },
-                        label = { Text("Password (3+ characters)") },
+                        label = { Text("Password") },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
@@ -836,6 +859,8 @@ fun SettingsDialog(
                                         val account = AccountClient.signIn(context, accountUsername, accountPassword, create = false)
                                         accountUsername = account.username
                                         accountPassword = ""
+                                        linkedAccounts = AccountClient.linkedAccounts(context)
+                                        selectedAccountId = AccountClient.activeAccountId(context).orEmpty()
                                         accountMessage = "Signed in as ${account.username}. Timer settings synced."
                                     } catch (error: Exception) {
                                         accountMessage = error.message ?: "Could not connect to the account server."
@@ -854,6 +879,8 @@ fun SettingsDialog(
                                         val account = AccountClient.signIn(context, accountUsername, accountPassword, create = true)
                                         accountUsername = account.username
                                         accountPassword = ""
+                                        linkedAccounts = AccountClient.linkedAccounts(context)
+                                        selectedAccountId = AccountClient.activeAccountId(context).orEmpty()
                                         accountMessage = "Account created. Timer settings synced."
                                     } catch (error: Exception) {
                                         accountMessage = error.message ?: "Could not create the account."
@@ -864,10 +891,167 @@ fun SettingsDialog(
                         )
                     }
                     if (AccountClient.signedInUsername(context) != null) {
+                        Text("Linked BSS accounts", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.horizontalScroll(rememberScrollState())
+                        ) {
+                            linkedAccounts.forEach { account ->
+                                FilterChip(
+                                    selected = account.id == selectedAccountId,
+                                    onClick = {
+                                        if (!accountBusy && account.id != selectedAccountId) accountScope.launch {
+                                            accountBusy = true
+                                            accountMessage = "Switching to ${account.username}…"
+                                            try {
+                                                AccountClient.switchAccount(context, account.id)
+                                                selectedAccountId = account.id
+                                                onAccountSwitch()
+                                                accountMessage = "Now using ${account.username}. Its timers are synced."
+                                            } catch (error: Exception) {
+                                                accountMessage = error.message ?: "Could not switch accounts."
+                                            } finally { accountBusy = false }
+                                        }
+                                    },
+                                    label = { Text(account.username) }
+                                )
+                            }
+                        }
+                        OutlinedTextField(
+                            value = linkUsername,
+                            onValueChange = { linkUsername = it },
+                            label = { Text("Alt username") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = linkPassword,
+                            onValueChange = { linkPassword = it },
+                            label = { Text("Alt password") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SecondaryActionButton(
+                                text = if (accountBusy) "Please wait" else "Link existing alt",
+                                onClick = {
+                                    if (!accountBusy) accountScope.launch {
+                                        accountBusy = true
+                                        try {
+                                            linkedAccounts = AccountClient.linkAccount(context, linkUsername, linkPassword, create = false)
+                                            linkPassword = ""
+                                            selectedAccountId = linkedAccounts.firstOrNull { it.username.equals(linkUsername.trim(), true) }?.id ?: selectedAccountId
+                                            AccountClient.switchAccount(context, selectedAccountId)
+                                            onAccountSwitch()
+                                            accountMessage = "Alt linked and selected."
+                                        } catch (error: Exception) {
+                                            accountMessage = error.message ?: "Could not link this account."
+                                        } finally { accountBusy = false }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            SecondaryActionButton(
+                                text = if (accountBusy) "Please wait" else "Create and link alt",
+                                onClick = {
+                                    if (!accountBusy) accountScope.launch {
+                                        accountBusy = true
+                                        try {
+                                            linkedAccounts = AccountClient.linkAccount(context, linkUsername, linkPassword, create = true)
+                                            linkPassword = ""
+                                            selectedAccountId = linkedAccounts.firstOrNull { it.username.equals(linkUsername.trim(), true) }?.id ?: selectedAccountId
+                                            AccountClient.switchAccount(context, selectedAccountId)
+                                            onAccountSwitch()
+                                            accountMessage = "Alt created, linked, and selected."
+                                        } catch (error: Exception) {
+                                            accountMessage = error.message ?: "Could not create this alt."
+                                        } finally { accountBusy = false }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+                        Text("Manage selected account", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                        Text("Changes apply to ${linkedAccounts.firstOrNull { it.id == selectedAccountId }?.username ?: accountUsername}.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        OutlinedTextField(
+                            value = manageCurrentPassword,
+                            onValueChange = { manageCurrentPassword = it },
+                            label = { Text("Current account password") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = manageNewUsername,
+                            onValueChange = { manageNewUsername = it },
+                            label = { Text("New username") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        SecondaryActionButton(
+                            text = "Change username",
+                            onClick = {
+                                if (!accountBusy) accountScope.launch {
+                                    accountBusy = true
+                                    try {
+                                        AccountClient.renameAccount(context, selectedAccountId, manageCurrentPassword, manageNewUsername)
+                                        linkedAccounts = AccountClient.linkedAccounts(context)
+                                        if (selectedAccountId == AccountClient.activeAccountId(context)) {
+                                            accountUsername = linkedAccounts.firstOrNull { it.id == selectedAccountId }?.username ?: accountUsername
+                                        }
+                                        manageCurrentPassword = ""
+                                        manageNewUsername = ""
+                                        accountMessage = "Username updated."
+                                    } catch (error: Exception) {
+                                        accountMessage = error.message ?: "Could not change the username."
+                                    } finally { accountBusy = false }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = manageNewPassword,
+                            onValueChange = { manageNewPassword = it },
+                            label = { Text("New password") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        SecondaryActionButton(
+                            text = "Change password",
+                            onClick = {
+                                if (!accountBusy) accountScope.launch {
+                                    accountBusy = true
+                                    try {
+                                        AccountClient.changePassword(context, selectedAccountId, manageCurrentPassword, manageNewPassword)
+                                        manageCurrentPassword = ""
+                                        manageNewPassword = ""
+                                        accountMessage = "Password updated."
+                                    } catch (error: Exception) {
+                                        accountMessage = error.message ?: "Could not change the password."
+                                    } finally { accountBusy = false }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        SecondaryActionButton(
+                            text = "Delete selected account",
+                            onClick = { confirmDeleteAccount = true },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         SecondaryActionButton(
                             text = "Sign out",
                             onClick = {
                                 AccountClient.signOut(context)
+                                linkedAccounts = emptyList()
+                                selectedAccountId = ""
+                                accountUsername = ""
+                                accountPassword = ""
                                 accountMessage = "Signed out. Local timers are still available."
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -876,9 +1060,45 @@ fun SettingsDialog(
                     if (accountMessage.isNotBlank()) {
                         Text(accountMessage, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
-                    Text("Use a unique password. Account recovery is not available yet.", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                    if (AccountClient.signedInUsername(context) == null) {
+                        Text("Use a unique password. Account recovery is not available yet.", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                    }
                 }
             }
         }
+    }
+
+    if (confirmDeleteAccount) {
+        val selectedName = linkedAccounts.firstOrNull { it.id == selectedAccountId }?.username ?: accountUsername
+        AlertDialog(
+            onDismissRequest = { confirmDeleteAccount = false },
+            title = { Text("Delete $selectedName?") },
+            text = { Text("This permanently deletes the account and its synced timers. Enter its current password above first.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDeleteAccount = false
+                    if (!accountBusy) accountScope.launch {
+                        accountBusy = true
+                        try {
+                            AccountClient.deleteAccount(context, selectedAccountId, manageCurrentPassword)
+                                            onAccountSwitch()
+                            accountUsername = AccountClient.signedInUsername(context).orEmpty()
+                            linkedAccounts = AccountClient.cachedAccounts(context)
+                            selectedAccountId = AccountClient.activeAccountId(context).orEmpty()
+                            manageCurrentPassword = ""
+                            accountMessage = if (accountUsername.isBlank()) "Main account deleted. You are signed out." else "Account deleted."
+                        } catch (error: Exception) {
+                            accountMessage = error.message ?: "Could not delete the account."
+                        } finally { accountBusy = false }
+                    }
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteAccount = false }) { Text("Cancel") }
+            },
+            containerColor = SurfaceBase,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary
+        )
     }
 }

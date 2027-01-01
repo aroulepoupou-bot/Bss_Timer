@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -44,6 +45,9 @@ fun MainMenuScreen(
     themeChoice: String,
     onThemeChange: (String) -> Unit,
     highlightedTutorialStep: Int? = null,
+    profileNames: List<String> = listOf("Main"),
+    activeProfile: String = "Main",
+    onProfileSelected: (String) -> Unit = {},
     onNavigate: (String) -> Unit
 ) {
     val localContext = LocalContext.current
@@ -117,6 +121,13 @@ fun MainMenuScreen(
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        if (profileNames.size > 1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                profileNames.forEach { profile ->
+                    FilterChip(selected = profile == activeProfile, onClick = { onProfileSelected(profile) }, label = { Text(profile) })
+                }
+            }
+        }
         // Pinned Timers Section
         val isPinnedHighlighted = highlightedTutorialStep == 3
         val displayPinnedTimers = if (pinnedTimers.isNotEmpty()) pinnedTimers else if (isPinnedHighlighted) listOf("🍓 Strawberry", "🥥 Coconut") else emptyList()
@@ -338,13 +349,12 @@ fun MainMenuScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BentoModuleCard(
-                    title = t("bss ai assistant"),
-                    subtitle = t("disabled"),
+                    title = t(" dumb bss ai assistant"),
+                    subtitle = "GO MAKE U BEESMAS QUEST AND FARM UR SSA NIGGA",
                     glyph = ModuleGlyph.OPTIMIZER,
-                    enabled = false,
-                    isHighlighted = highlightedTutorialStep == 14,
+                    enabled = true,
                     modifier = Modifier.weight(1f),
-                    onClick = {}
+                    onClick = { onNavigate("bss_ai_assistant") }
                 )
             }
         }

@@ -17,6 +17,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -181,6 +182,8 @@ fun MainApp(
     var tutorialStep by remember { mutableIntStateOf(1) }
 
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var activeProfile by remember { mutableStateOf(AccountProfiles.active(context)) }
+    var profileNames by remember { mutableStateOf(AccountProfiles.names(context)) }
     var pendingAppUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var checkingForUpdate by remember { mutableStateOf(false) }
@@ -240,6 +243,20 @@ fun MainApp(
             onThemeChange = onThemeChange,
             appLanguage = appLanguage,
             onLanguageChange = onLanguageChange,
+            profileNames = profileNames,
+            activeProfile = activeProfile,
+            onAddProfile = { name ->
+                val added = AccountProfiles.add(context, name)
+                if (added != null) {
+                    profileNames = AccountProfiles.names(context)
+                    activeProfile = added
+                }
+                added
+            },
+            onProfileSelected = { name ->
+                AccountProfiles.switchTo(context, name)
+                activeProfile = name
+            },
             onReplayTutorial = {
                 tutorialStep = 1
                 menu = "menu"
@@ -315,6 +332,12 @@ fun MainApp(
                         themeChoice = themeChoice,
                         onThemeChange = onThemeChange,
                         highlightedTutorialStep = if (showTutorial) tutorialStep else null,
+                        profileNames = profileNames,
+                        activeProfile = activeProfile,
+                        onProfileSelected = { name ->
+                            AccountProfiles.switchTo(context, name)
+                            activeProfile = name
+                        },
                         onNavigate = { target ->
                             selectedGearItem = null
                             menu = target
@@ -550,6 +573,10 @@ fun SettingsDialog(
     onThemeChange: (String) -> Unit,
     appLanguage: String,
     onLanguageChange: (String) -> Unit,
+    profileNames: List<String>,
+    activeProfile: String,
+    onAddProfile: (String) -> String?,
+    onProfileSelected: (String) -> Unit,
     onReplayTutorial: () -> Unit = {},
     checkingForUpdate: Boolean,
     updateCheckMessage: String,
@@ -564,6 +591,8 @@ fun SettingsDialog(
     var accountPassword by remember { mutableStateOf("") }
     var accountMessage by remember { mutableStateOf("") }
     var accountBusy by remember { mutableStateOf(false) }
+    var newProfileName by remember { mutableStateOf("") }
+    var profileMessage by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -753,6 +782,27 @@ fun SettingsDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Game profiles", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    Text("Keep timers and alert settings separate for your main and alt accounts.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        profileNames.forEach { profile ->
+                            FilterChip(selected = profile == activeProfile, onClick = { onProfileSelected(profile) }, label = { Text(profile) })
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(value = newProfileName, onValueChange = { newProfileName = it }, label = { Text("New profile") }, singleLine = true, modifier = Modifier.weight(1f))
+                        SecondaryActionButton(text = "Add", onClick = {
+                            val added = onAddProfile(newProfileName)
+                            profileMessage = if (added == null) "Enter a unique profile name." else "Switched to $added."
+                            if (added != null) newProfileName = ""
+                        })
+                    }
+                    if (profileMessage.isNotBlank()) Text(profileMessage, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                }
 
                 HorizontalDivider(thickness = 1.dp, color = BorderSubtle)
 

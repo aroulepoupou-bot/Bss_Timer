@@ -57,7 +57,7 @@ object AccountClient {
         val accountId = selectedAccountId(prefs)
         val remote = request(API_BASE, "GET", "/api/sync/state?accountId=${encode(accountId)}", token = token)
             .optJSONObject("state")?.optJSONObject("value") ?: JSONObject()
-        syncedValues(prefs).forEach { (key, value) -> remote.put(key, value) }
+        mergeSyncedValues(remote, prefs)
         if (changedKey != null && changedKey !in prefs.all) remote.remove(changedKey)
         request(API_BASE, "PUT", "/api/sync/state", JSONObject()
             .put("accountId", accountId)
@@ -214,7 +214,7 @@ object AccountClient {
         val token = token(prefs)
         val state = request(API_BASE, "GET", "/api/sync/state?accountId=${encode(accountId)}", token = token)
             .optJSONObject("state")?.optJSONObject("value") ?: JSONObject()
-        syncedValues(prefs).forEach { (key, value) -> state.put(key, value) }
+        mergeSyncedValues(state, prefs)
         request(API_BASE, "PUT", "/api/sync/state", JSONObject()
             .put("accountId", accountId)
             .put("state", state)
@@ -223,6 +223,15 @@ object AccountClient {
 
     private fun syncedValues(prefs: SharedPreferences): JSONObject = JSONObject().apply {
         prefs.all.forEach { (key, value) -> if (isSyncedKey(key) && value != null) put(key, encodeValue(value)) }
+    }
+
+    private fun mergeSyncedValues(target: JSONObject, prefs: SharedPreferences) {
+        val local = syncedValues(prefs)
+        val keys = local.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            target.put(key, local.opt(key))
+        }
     }
 
     private fun isSyncedKey(key: String): Boolean =
